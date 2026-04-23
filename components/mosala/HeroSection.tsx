@@ -1,19 +1,36 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Search, Zap, Star, CheckCircle, ArrowRight } from 'lucide-react'
 
-const heroServices = [
-  'Électricité',
-  'Plomberie',
-  'Carrelage',
-  'Peinture',
-  'Climatisation',
-  'Menuiserie',
-  'Montage de meubles',
-  'Fixations',
+const heroSlides = [
+  {
+    metier: 'Électricien',
+    image: '/images/hero-technician.jpg',
+    couleur: '#f97316',
+  },
+  {
+    metier: 'Plombier',
+    image: '/images/hero-plombier.jpg',
+    couleur: '#f97316',
+  },
+  {
+    metier: 'Peintre',
+    image: '/images/hero-peintre.jpg',
+    couleur: '#f97316',
+  },
+  {
+    metier: 'Menuisier',
+    image: '/images/hero-menuisier.jpg',
+    couleur: '#f97316',
+  },
+  {
+    metier: 'Climaticien',
+    image: '/images/hero-climaticien.jpg',
+    couleur: '#f97316',
+  },
 ]
 
 const stats = [
@@ -25,7 +42,23 @@ const stats = [
 
 export default function HeroSection() {
   const [searchQuery, setSearchQuery] = useState('')
-  const [currentService, setCurrentService] = useState(0)
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [visible, setVisible] = useState(true)
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Fade out
+      setVisible(false)
+      setTimeout(() => {
+        setCurrentIndex((prev) => (prev + 1) % heroSlides.length)
+        // Fade in
+        setVisible(true)
+      }, 500)
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const slide = heroSlides[currentIndex]
 
   return (
     <section className="relative overflow-hidden bg-[#0f1f4a] min-h-[90vh] flex items-center" aria-label="Section principale">
@@ -47,11 +80,18 @@ export default function HeroSection() {
         aria-hidden="true"
       />
 
-      {/* Hero image right */}
-      <div className="absolute right-0 top-0 w-1/2 h-full hidden lg:block" aria-hidden="true">
+      {/* Hero image right — fades with artisan */}
+      <div
+        className="absolute right-0 top-0 w-1/2 h-full hidden lg:block"
+        style={{
+          opacity: visible ? 1 : 0,
+          transition: 'opacity 0.5s ease-in-out',
+        }}
+        aria-hidden="true"
+      >
         <Image
-          src="/images/hero-technician.jpg"
-          alt=""
+          src={slide.image}
+          alt={`Technicien ${slide.metier} MOSALA MABOKO`}
           fill
           className="object-cover object-center"
           priority
@@ -60,6 +100,22 @@ export default function HeroSection() {
           className="absolute inset-0"
           style={{ background: 'linear-gradient(90deg, #0f1f4a 15%, transparent 60%)' }}
         />
+      </div>
+
+      {/* Slide indicators */}
+      <div className="absolute right-6 top-1/2 -translate-y-1/2 hidden lg:flex flex-col gap-2 z-20" aria-label="Navigation slides">
+        {heroSlides.map((s, i) => (
+          <button
+            key={s.metier}
+            onClick={() => { setVisible(false); setTimeout(() => { setCurrentIndex(i); setVisible(true) }, 300) }}
+            className="w-2 rounded-full transition-all duration-300"
+            style={{
+              height: i === currentIndex ? '32px' : '8px',
+              backgroundColor: i === currentIndex ? '#f97316' : 'rgba(255,255,255,0.3)',
+            }}
+            aria-label={`Voir artisan ${s.metier}`}
+          />
+        ))}
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-20">
@@ -72,15 +128,22 @@ export default function HeroSection() {
             </span>
           </div>
 
-          {/* Heading */}
+          {/* Heading with animated metier */}
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-tight text-balance mb-4"
             style={{ fontFamily: 'Barlow, Inter, sans-serif' }}
           >
             Le meilleur{' '}
-            <span className="text-[#f97316]">
-              {heroServices[currentService % heroServices.length]}
-            </span>{' '}
+            <span
+              className="text-[#f97316] inline-block"
+              style={{
+                opacity: visible ? 1 : 0,
+                transform: visible ? 'translateY(0)' : 'translateY(-10px)',
+                transition: 'opacity 0.5s ease-in-out, transform 0.5s ease-in-out',
+              }}
+            >
+              {slide.metier}
+            </span>
             <br />
             est déjà en chemin !
           </h1>

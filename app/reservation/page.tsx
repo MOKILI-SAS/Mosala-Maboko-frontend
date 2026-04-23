@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useState, useCallback, Suspense } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
 import Navbar from '@/components/mosala/Navbar'
 import Footer from '@/components/mosala/Footer'
 import {
@@ -89,13 +89,13 @@ function StepIndicator({ current, total }: { current: number; total: number }) {
   )
 }
 
-export default function ReservationPage() {
+function ReservationContent() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const initialService = searchParams.get('service') || ''
   const initialTravail = searchParams.get('travail') || ''
 
   const [step, setStep] = useState(initialService ? 1 : 0)
-  const [submitted, setSubmitted] = useState(false)
   const [form, setForm] = useState({
     service: initialService,
     travaux: initialTravail ? [initialTravail] : [] as string[],
@@ -154,7 +154,16 @@ export default function ReservationPage() {
 
   const next = () => { if (validate()) setStep((s) => Math.min(s + 1, STEPS.length - 1)) }
   const prev = () => setStep((s) => Math.max(s - 1, 0))
-  const handleSubmit = () => { if (validate()) setSubmitted(true) }
+  const handleSubmit = () => {
+    if (validate()) {
+      // Stocker la demande en session pour la retrouver apres connexion
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('pendingReservation', JSON.stringify(form))
+      }
+      // Rediriger vers la page de connexion avec un message
+      router.push('/connexion?action=reservation&redirect=/dashboard/user')
+    }
+  }
 
   const inputClass = (field: string) =>
     `w-full px-4 py-3 border rounded-xl text-sm outline-none transition-colors focus:ring-2 focus:ring-[#1f3d87]/30 ${
@@ -163,59 +172,6 @@ export default function ReservationPage() {
 
   const selectedService = SERVICES.find((s) => s.id === form.service)
   const travauxDisponibles = form.service ? TRAVAUX_PAR_SERVICE[form.service] || [] : []
-
-  if (submitted) {
-    return (
-      <div>
-        <Navbar />
-        <div className="min-h-[70vh] flex items-center justify-center bg-gray-50">
-          <div className="text-center max-w-md mx-auto px-4 py-16">
-            <div className="w-24 h-24 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
-              <CheckCircle size={48} className="text-green-500" />
-            </div>
-            <h1 className="text-3xl font-black text-gray-900 mb-3" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
-              Réservation envoyée !
-            </h1>
-            <p className="text-gray-600 leading-relaxed mb-2">
-              Votre demande a bien été reçue. MOSALA MABOKO va valider votre demande et vous
-              envoyer un devis provisoire sous 2h.
-            </p>
-            <p className="text-gray-500 text-sm mb-8">
-              Confirmation envoyée au : <strong>{form.telephone}</strong>
-            </p>
-
-            <div className="bg-[#1f3d87]/5 border border-[#1f3d87]/10 rounded-2xl p-6 text-left mb-8 space-y-3">
-              <h3 className="font-bold text-[#1f3d87] text-sm mb-3">Récapitulatif</h3>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Service</span>
-                <span className="font-semibold">{selectedService?.label || form.service}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Travaux</span>
-                <span className="font-semibold text-right max-w-[60%]">{form.travaux.join(', ')}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Commune</span>
-                <span className="font-semibold">{form.commune}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Date</span>
-                <span className="font-semibold">{form.date} à {form.heure}</span>
-              </div>
-            </div>
-
-            <a
-              href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#1f3d87] text-white font-semibold rounded-full hover:bg-[#152c63] transition-colors"
-            >
-              Retour à l&apos;accueil
-            </a>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    )
-  }
 
   return (
     <div>
@@ -630,5 +586,17 @@ export default function ReservationPage() {
 
       <Footer />
     </div>
+  )
+}
+
+export default function ReservationPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="w-8 h-8 border-4 border-[#1f3d87] border-t-transparent rounded-full animate-spin" />
+      </div>
+    }>
+      <ReservationContent />
+    </Suspense>
   )
 }
