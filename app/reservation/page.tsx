@@ -1,43 +1,42 @@
 'use client'
 
-import { useState, useCallback, Suspense } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useState, useCallback, useEffect, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import Navbar from '@/components/mosala/Navbar'
 import Footer from '@/components/mosala/Footer'
 import {
-  Zap, Droplets, Hammer, Paintbrush, Wind, Wrench, Package, Settings,
+  Zap, Droplets, Hammer, Paintbrush, Wind, Wrench, Package, Sparkles,
   MapPin, Calendar, Clock, User, CheckCircle, ArrowRight, ArrowLeft,
   Phone, Mail, Navigation,
 } from 'lucide-react'
+import { SERVICE_CATALOG } from '@/lib/service-catalog'
+import { CANONICAL_CATEGORIES, KINSHASA_COMMUNES } from '@/lib/taxonomy'
+import { ApiError, createServiceRequest, fetchCategories, type CategoryDto } from '@/lib/api'
 
-const SERVICES = [
-  { id: 'electricite', label: 'Électricité', icon: Zap, color: '#f97316' },
-  { id: 'plomberie', label: 'Plomberie & Cuisine', icon: Droplets, color: '#3b82f6' },
-  { id: 'carrelage', label: 'Carrelage & Sol', icon: Hammer, color: '#8b5cf6' },
-  { id: 'peinture', label: 'Peinture & Décoration', icon: Paintbrush, color: '#10b981' },
-  { id: 'froid', label: 'Froid & Climatisation', icon: Wind, color: '#06b6d4' },
-  { id: 'fixations', label: 'Fixations & Poses', icon: Wrench, color: '#f59e0b' },
-  { id: 'montage', label: 'Montage & Démontage', icon: Package, color: '#ec4899' },
-  { id: 'autres', label: 'Autres Services', icon: Settings, color: '#6b7280' },
-]
+const ICONS = {
+  electricite: Zap,
+  plomberie: Droplets,
+  carrelage: Hammer,
+  peinture: Paintbrush,
+  froid: Wind,
+  fixations: Wrench,
+  montage: Package,
+  cleaning: Sparkles,
+} as const
 
-const TRAVAUX_PAR_SERVICE: Record<string, string[]> = {
-  electricite: ['Installation Prise', 'Installation Interrupteur', 'Installation Disjoncteur', 'Installation Réglette', 'Installation Brasseur d\'air', 'Détecteur de fumée', 'Dépannage électrique', 'Tableau électrique'],
-  plomberie: ['Chauffe-eau', 'Installation hotte', 'Douche complète', 'WC ordinaire', 'WC suspendu', 'Robinetterie', 'Débouchage', 'Fuite d\'eau'],
-  carrelage: ['Carrelage sol – entiers', 'Carrelage sol – cassés', 'Carrelage mural', 'Pose de chape', 'Ponçage marbre'],
-  peinture: ['Peinture intérieure', 'Peinture extérieure', 'Enduit plâtre', 'Plafond décoratif', 'Papier peint', 'Parquet flottant', 'Home staging'],
-  froid: ['Installation split mural', 'Installation split armoire', 'Entretien climatiseur', 'Dépannage fuite gaz'],
-  fixations: ['TV murale', 'Étagère murale', 'Miroir mural', 'Tringle à rideaux', 'Applique murale'],
-  montage: ['Armoire / Penderie', 'Dressing', 'Lit', 'Canapé', 'Bureau', 'Table', 'Buffet'],
-  autres: ['Déménagement', 'Nettoyage', 'Réparations diverses', 'Menuiserie', 'Maçonnerie'],
-}
+const SERVICES = SERVICE_CATALOG.map((service) => ({
+  id: service.id,
+  label: service.label,
+  icon: ICONS[service.id],
+  color: service.color,
+}))
 
-const COMMUNES = [
-  'Barumbu', 'Bumbu', 'Bandalungwa', 'Binza', 'Gombe', 'Kalamu', 'Kasa-Vubu',
-  'Kimbanseke', 'Kisenso', 'Kitambo', 'Lemba', 'Limete', 'Lingwala', 'Makala',
-  'Maluku', 'Masina', 'Matete', 'Mont-Ngafula', 'Ndjili', 'Ngaba', 'Ngaliema',
-  'Ngiri-Ngiri', 'Nsele', 'Selembao',
-]
+const TRAVAUX_PAR_SERVICE: Record<string, readonly string[]> = Object.fromEntries(
+  SERVICE_CATALOG.map((service) => [service.id, service.tasks])
+)
+
+const COMMUNES = KINSHASA_COMMUNES
 
 const HEURES = Array.from({ length: 13 }, (_, i) => {
   const h = 7 + i
@@ -46,7 +45,7 @@ const HEURES = Array.from({ length: 13 }, (_, i) => {
 
 const ETATS_SURFACE = ['Bon état', 'État moyen', 'Mauvais état']
 const OCCUPATIONS = ['Meublé et occupé', 'Meublé et inoccupé', 'Vide de mobilier et inoccupé']
-const URGENCES = ['Urgent', 'Dans moins de deux semaines', 'Pas de date fixée']
+const URGENCES = ['Urgent', 'Dans moins de deux semaines']
 
 const STEPS = [
   { key: 'service', label: 'Service' },
@@ -91,8 +90,8 @@ function StepIndicator({ current, total }: { current: number; total: number }) {
 
 function ReservationContent() {
   const searchParams = useSearchParams()
-  const router = useRouter()
-  const initialService = searchParams.get('service') || ''
+  const requestedService = searchParams.get('service') || ''
+  const initialService = requestedService === 'autres' ? 'cleaning' : requestedService
   const initialTravail = searchParams.get('travail') || ''
 
   const [step, setStep] = useState(initialService ? 1 : 0)
@@ -119,8 +118,20 @@ function ReservationContent() {
     contactTiers: false,
     nomTiers: '',
     telephoneTiers: '',
+    acceptedTerms: false,
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [apiCategories, setApiCategories] = useState<CategoryDto[]>([])
+  const [catalogError, setCatalogError] = useState('')
+  const [submitError, setSubmitError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [createdRequest, setCreatedRequest] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchCategories().then(setApiCategories).catch(() => {
+      setCatalogError('Le catalogue du serveur est indisponible. Réessayez plus tard ou contactez-nous.')
+    })
+  }, [])
 
   const update = useCallback((key: string, value: unknown) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -137,16 +148,24 @@ function ReservationContent() {
   const validate = () => {
     const errs: Record<string, string> = {}
     if (step === 0 && !form.service) errs.service = 'Sélectionnez un service'
-    if (step === 1 && form.travaux.length === 0) errs.travaux = 'Sélectionnez au moins un travail'
+    if (step === 1) {
+      if (form.travaux.length === 0) errs.travaux = 'Sélectionnez au moins un travail'
+      if (!form.etatSurface) errs.etatSurface = 'Indiquez l’état de la surface'
+      if (!form.occupation) errs.occupation = 'Indiquez si le lieu est occupé'
+    }
     if (step === 2) {
       if (!form.commune) errs.commune = 'La commune est requise'
       if (!form.quartier.trim()) errs.quartier = 'Le quartier est requis'
     }
-    if (step === 3 && !form.date) errs.date = 'La date est requise'
+    if (step === 3) {
+      if (!form.date) errs.date = 'La date est requise'
+      if (!form.urgence) errs.urgence = 'Sélectionnez le délai souhaité'
+    }
     if (step === 4) {
       if (!form.nom.trim()) errs.nom = 'Le nom est requis'
       if (!form.prenom.trim()) errs.prenom = 'Le prénom est requis'
       if (!form.telephone.trim()) errs.telephone = 'Le téléphone est requis'
+      if (!form.acceptedTerms) errs.acceptedTerms = 'Vous devez accepter les conditions d’utilisation pour envoyer la demande'
     }
     setErrors(errs)
     return Object.keys(errs).length === 0
@@ -154,14 +173,44 @@ function ReservationContent() {
 
   const next = () => { if (validate()) setStep((s) => Math.min(s + 1, STEPS.length - 1)) }
   const prev = () => setStep((s) => Math.max(s - 1, 0))
-  const handleSubmit = () => {
-    if (validate()) {
-      // Stocker la demande en session pour la retrouver apres connexion
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('pendingReservation', JSON.stringify(form))
-      }
-      // Rediriger vers la page de connexion avec un message
-      router.push('/connexion?action=reservation&redirect=/dashboard/user')
+  const handleSubmit = async () => {
+    if (!validate() || saving) return
+    setSubmitError('')
+    const selectedCatalogService = SERVICE_CATALOG.find((service) => service.id === form.service)
+    const canonicalCategory = CANONICAL_CATEGORIES.find((category) => category.name === selectedCatalogService?.label)
+    const apiCategory = canonicalCategory && apiCategories.find((category) => Number(category.id) === canonicalCategory.id)
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    const subServiceIds = form.travaux.map((label) => apiCategory?.sub_categories?.find((item) => normalize(item.name) === normalize(label))?.id)
+    if (subServiceIds.some((id) => !id)) {
+      setSubmitError('Le catalogue de services du serveur doit être synchronisé avant cette réservation. Contactez-nous par téléphone ou WhatsApp pour cette demande.')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const result = await createServiceRequest({
+        sub_service_ids: subServiceIds as number[],
+        surface_state_id: ETATS_SURFACE.indexOf(form.etatSurface) + 1,
+        occupation_id: OCCUPATIONS.indexOf(form.occupation) + 1,
+        desired_delay_id: URGENCES.indexOf(form.urgence) + 1,
+        preferred_date: form.date,
+        preferred_time: form.heure,
+        location_commune: form.commune,
+        location_quartier: form.quartier.trim(),
+        location_avenue: form.avenue.trim() || undefined,
+        location_numero: form.numero.trim() || undefined,
+        alternative_contact_name: form.contactTiers ? form.nomTiers.trim() || undefined : undefined,
+        alternative_contact_phone: form.contactTiers ? form.telephoneTiers.trim() || undefined : undefined,
+        main_contact_name: `${form.prenom.trim()} ${form.nom.trim()}`,
+        main_contact_phone: form.telephone.trim(),
+        main_contact_email: form.email.trim() || undefined,
+        additional_info: [form.details.trim(), `État du lieu : ${form.etatSurface}`, `Occupation : ${form.occupation}`].filter(Boolean).join('\n'),
+      })
+      setCreatedRequest(result.unique_code)
+    } catch (error) {
+      setSubmitError(error instanceof ApiError ? error.message : 'La demande n’a pas pu être enregistrée. Réessayez ou contactez-nous par téléphone.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -173,6 +222,25 @@ function ReservationContent() {
   const selectedService = SERVICES.find((s) => s.id === form.service)
   const travauxDisponibles = form.service ? TRAVAUX_PAR_SERVICE[form.service] || [] : []
 
+  if (createdRequest) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navbar />
+        <main className="mx-auto max-w-xl px-4 py-16 text-center">
+          <div className="rounded-3xl border border-gray-100 bg-white p-8 shadow-sm sm:p-10">
+            <CheckCircle size={48} className="mx-auto mb-4 text-green-600" />
+            <h1 className="text-2xl font-black text-gray-900">Votre demande est enregistrée</h1>
+            <p className="mt-3 text-gray-600">Référence à conserver :</p>
+            <p className="mt-1 text-xl font-bold text-[#1f3d87]">{createdRequest}</p>
+            <p className="mt-4 text-sm text-gray-500">La disponibilité et le coût seront confirmés avant intervention.</p>
+            <Link href="/" className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#1f3d87] px-6 py-3 font-semibold text-white">Retour à l’accueil</Link>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    )
+  }
+
   return (
     <div>
       <Navbar />
@@ -182,7 +250,7 @@ function ReservationContent() {
           <h1 className="text-3xl font-black text-white mb-2" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
             Demander une prestation
           </h1>
-          <p className="text-white/65 text-sm">Remplissez ce formulaire en quelques étapes. Réponse garantie sous 2h.</p>
+          <p className="text-white/65 text-sm">Décrivez votre besoin, votre adresse et vos disponibilités. Vous pouvez envoyer une demande sans créer de compte.</p>
         </div>
       </div>
 
@@ -238,6 +306,7 @@ function ReservationContent() {
                   Spécifiez les travaux
                 </h2>
                 <p className="text-gray-500 text-sm mb-5">Sélectionnez un ou plusieurs travaux à effectuer.</p>
+                {catalogError && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{catalogError}</p>}
 
                 <div className="space-y-2 mb-5">
                   {travauxDisponibles.map((t) => (
@@ -264,7 +333,7 @@ function ReservationContent() {
                 <div className="space-y-4 pt-4 border-t border-gray-100">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      État de la surface / lieu concerné
+                      État de la surface / lieu concerné <span className="text-red-500">*</span>
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {ETATS_SURFACE.map((e) => (
@@ -282,11 +351,12 @@ function ReservationContent() {
                         </button>
                       ))}
                     </div>
+                    {errors.etatSurface && <p className="mt-1 text-xs text-red-500">{errors.etatSurface}</p>}
                   </div>
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Occupation du lieu
+                      Occupation du lieu <span className="text-red-500">*</span>
                     </label>
                     <div className="space-y-2">
                       {OCCUPATIONS.map((o) => (
@@ -307,6 +377,7 @@ function ReservationContent() {
                         </button>
                       ))}
                     </div>
+                    {errors.occupation && <p className="mt-1 text-xs text-red-500">{errors.occupation}</p>}
                   </div>
 
                   <div>
@@ -385,7 +456,7 @@ function ReservationContent() {
                   {/* Urgence */}
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Délai souhaité
+                      Délai souhaité <span className="text-red-500">*</span>
                     </label>
                     <div className="space-y-2">
                       {URGENCES.map((u) => (
@@ -407,6 +478,7 @@ function ReservationContent() {
                         </button>
                       ))}
                     </div>
+                    {errors.urgence && <p className="mt-1 text-xs text-red-500">{errors.urgence}</p>}
                   </div>
 
                   {/* Date picker */}
@@ -458,7 +530,7 @@ function ReservationContent() {
                 <h2 className="text-xl font-black text-gray-900 mb-1" style={{ fontFamily: 'Barlow, sans-serif' }}>
                   Vos coordonnées
                 </h2>
-                <p className="text-gray-500 text-sm mb-5">Pour confirmer votre réservation et vous envoyer le devis.</p>
+                <p className="text-gray-500 text-sm mb-5">Pour enregistrer la demande et nous permettre de vous contacter.</p>
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -491,6 +563,19 @@ function ReservationContent() {
                       Email (facultatif)
                     </label>
                     <input type="email" value={form.email} onChange={(e) => update('email', e.target.value)} className={inputClass('email')} placeholder="votre@email.com" />
+                  </div>
+
+                  <div>
+                    <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-700">
+                      <input
+                        type="checkbox"
+                        checked={form.acceptedTerms}
+                        onChange={(e) => update('acceptedTerms', e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-[#1f3d87]"
+                      />
+                      <span>J’ai lu et j’accepte les <Link href="/cgu" target="_blank" className="font-semibold text-[#1f3d87] underline">conditions d’utilisation</Link>.</span>
+                    </label>
+                    {errors.acceptedTerms && <p className="mt-1 text-xs text-red-500">{errors.acceptedTerms}</p>}
                   </div>
 
                   {/* Contact tiers */}
@@ -542,6 +627,7 @@ function ReservationContent() {
                       </div>
                     </div>
                   </div>
+                  {submitError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{submitError}</p>}
                 </div>
               </div>
             )}
@@ -573,9 +659,10 @@ function ReservationContent() {
                 <button
                   type="button"
                   onClick={handleSubmit}
+                  disabled={saving}
                   className="flex items-center gap-2 px-6 py-2.5 bg-[#f97316] text-white rounded-xl text-sm font-bold hover:bg-[#ea6600] transition-colors"
                 >
-                  Confirmer la réservation
+                  {saving ? 'Enregistrement…' : 'Envoyer la demande'}
                   <ArrowRight size={16} />
                 </button>
               )}

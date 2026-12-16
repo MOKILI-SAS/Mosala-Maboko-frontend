@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Phone, Zap, ArrowRight, MessageCircle } from 'lucide-react'
+import { Phone, Zap, ArrowRight, MessageCircle, MapPin, Briefcase, Percent } from 'lucide-react'
+import { SITE_CONFIG } from '@/lib/config'
 
 export default function UrgenceCTA() {
   return (
@@ -19,13 +20,13 @@ export default function UrgenceCTA() {
                   Vous avez une urgence ?
                 </h2>
                 <p className="text-white/80 text-sm">
-                  Contactez-nous par téléphone ! Nos experts sont disponibles 7j/7 24h/24
+                  Décrivez la situation à notre équipe par téléphone ou WhatsApp.
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <a
-                href="https://wa.me/243000000000"
+                href={SITE_CONFIG.contact.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 px-5 py-2.5 bg-white/20 text-white font-semibold rounded-full hover:bg-white/30 transition-colors text-sm border border-white/30"
@@ -34,7 +35,7 @@ export default function UrgenceCTA() {
                 WhatsApp
               </a>
               <a
-                href="tel:+243000000000"
+                href={`tel:${SITE_CONFIG.contact.phoneE164}`}
                 className="flex items-center gap-2 px-5 py-2.5 bg-white text-[#f97316] font-bold rounded-full hover:bg-white/90 transition-colors text-sm shadow-lg"
               >
                 <Phone size={16} />
@@ -73,15 +74,14 @@ export default function UrgenceCTA() {
                   <span className="text-[#f97316]">Rejoignez notre réseau !</span>
                 </h2>
                 <p className="text-white/70 leading-relaxed mb-6 text-pretty">
-                  MOSALA MABOKO vous connecte à des clients particuliers et des entreprises en RDC.
-                  Développez votre activité, bénéficiez d&apos;un accompagnement et d&apos;une visibilité maximale.
+                  Présentez vos domaines de travail et vos zones d&apos;intervention à Kinshasa.
+                  La règle de rémunération prévue est de 70% pour l&apos;artisan et 30% pour la plateforme.
                 </p>
                 <ul className="space-y-3 mb-8">
                   {[
-                    'Inscription gratuite sur la plateforme',
-                    'Accompagnement et formation continue',
-                    'Paiements sécurisés et transparents',
-                    'Missions régulières garanties',
+                    'Choisissez un ou plusieurs domaines officiels',
+                    'Indiquez les communes où vous intervenez',
+                    'Votre candidature est examinée par l’équipe',
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm text-white/80">
                       <span className="w-5 h-5 rounded-full bg-[#f97316] flex items-center justify-center text-white shrink-0">
@@ -102,16 +102,18 @@ export default function UrgenceCTA() {
 
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  { label: 'Techniciens actifs', value: '500+', icon: '👷' },
-                  { label: 'Communes couvertes', value: '24', icon: '📍' },
-                  { label: 'Clients servis', value: '1 200+', icon: '⭐' },
-                  { label: 'Secteurs d\'activité', value: '7', icon: '🔧' },
-                ].map((item) => (
+                  { label: 'Communes à Kinshasa', value: '24', icon: MapPin },
+                  { label: 'Domaines officiels', value: '8', icon: Briefcase },
+                  { label: 'Part prévue artisan', value: '70%', icon: Percent },
+                  { label: 'Part plateforme', value: '30%', icon: Percent },
+                ].map((item) => {
+                  const Icon = item.icon
+                  return (
                   <div
                     key={item.label}
                     className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col items-center text-center hover:bg-white/10 transition-colors"
                   >
-                    <div className="text-3xl mb-2" aria-hidden="true">{item.icon}</div>
+                    <div className="mb-2 text-[#f97316]" aria-hidden="true"><Icon size={24} /></div>
                     <div
                       className="text-2xl font-black text-[#f97316]"
                       style={{ fontFamily: 'Barlow, sans-serif' }}
@@ -120,7 +122,8 @@ export default function UrgenceCTA() {
                     </div>
                     <div className="text-white/60 text-xs mt-1">{item.label}</div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           </div>

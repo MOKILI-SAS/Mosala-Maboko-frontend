@@ -1,210 +1,104 @@
-'use client'
+import { ClipboardList, MapPin, Percent, Wrench } from 'lucide-react'
 
-import Image from 'next/image'
-import { ShieldCheck, Clock, Smartphone, Award, Users, TrendingUp } from 'lucide-react'
-
-const stats = [
-  {
-    value: '500+',
-    label: 'Techniciens certifiés',
-    sublabel: 'formés et évalués',
-    icon: Award,
-    color: '#f97316',
-    bg: '#fff7ed',
-    large: true,
-  },
-  {
-    value: '98%',
-    label: 'Clients satisfaits',
-    sublabel: 'après intervention',
-    icon: ShieldCheck,
-    color: '#10b981',
-    bg: '#ecfdf5',
-    large: false,
-  },
-  {
-    value: '2h',
-    label: 'Temps de réponse',
-    sublabel: 'moyen garanti',
-    icon: Clock,
-    color: '#1f3d87',
-    bg: '#eff6ff',
-    large: false,
-  },
-  {
-    value: '7',
-    label: 'Catégories',
-    sublabel: 'de services disponibles',
-    icon: TrendingUp,
-    color: '#8b5cf6',
-    bg: '#f5f3ff',
-    large: false,
-  },
-  {
-    value: '1 200+',
-    label: 'Interventions réalisées',
-    sublabel: "depuis l'ouverture",
-    icon: Users,
-    color: '#ec4899',
-    bg: '#fdf2f8',
-    large: false,
-  },
-  {
-    value: '100%',
-    label: 'Paiement sécurisé',
-    sublabel: 'Mobile Money & cash',
-    icon: Smartphone,
-    color: '#06b6d4',
-    bg: '#ecfeff',
-    large: false,
-  },
+const facts = [
+  { value: '8', label: 'domaines de services', detail: 'selon la liste officielle' },
+  { value: '24', label: 'communes de Kinshasa', detail: 'zones de sélection' },
+  { value: '70%', label: 'part prévue pour l’artisan', detail: 'règle de rémunération' },
+  { value: '30%', label: 'part de la plateforme', detail: 'règle de rémunération' },
 ]
 
-const trustItems = [
+const steps = [
   {
-    icon: ShieldCheck,
-    title: 'Techniciens vérifiés',
-    desc: 'Chaque technicien est recruté, testé et certifié par notre équipe avant toute mise en service.',
+    icon: Wrench,
+    title: 'Choisir le travail',
+    description: 'Le catalogue reprend les domaines et travaux du document officiel de services.',
   },
   {
-    icon: Clock,
-    title: 'Disponibilité élargie',
-    desc: 'Disponibles du lundi au samedi de 7h à 20h, et 24h/24 pour les urgences.',
+    icon: MapPin,
+    title: 'Préciser le lieu',
+    description: 'La demande indique une commune et un quartier à Kinshasa.',
   },
   {
-    icon: Smartphone,
-    title: 'Suivi en temps réel',
-    desc: "Suivez l'avancement de vos travaux, communiquez avec le technicien depuis la plateforme.",
+    icon: ClipboardList,
+    title: 'Envoyer la demande',
+    description: 'Le formulaire recueille le besoin, la date souhaitée et un contact joignable.',
   },
   {
-    icon: Award,
-    title: 'Devis transparent',
-    desc: 'Aucune surprise : devis provisoire en ligne, devis final sur place, facturation claire.',
+    icon: Percent,
+    title: 'Clarifier la rémunération',
+    description: 'La règle annoncée répartit la rémunération entre l’artisan et la plateforme.',
   },
 ]
 
 export default function StatsSection() {
   return (
     <>
-      {/* Stats */}
-      <section className="py-16 lg:py-20 bg-[#0f1f4a]" aria-labelledby="stats-heading">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2
-              id="stats-heading"
-              className="text-3xl lg:text-4xl font-black text-white text-balance"
-              style={{ fontFamily: 'Barlow, Inter, sans-serif' }}
-            >
-              Les chiffres{' '}
-              <span className="text-[#f97316]">qui parlent</span>
+      <section className="bg-[#0f1f4a] py-16 lg:py-20" aria-labelledby="stats-heading">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 text-center">
+            <h2 id="stats-heading" className="text-3xl font-black text-white text-balance lg:text-4xl" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
+              Un service pensé pour Kinshasa
             </h2>
-            <p className="text-white/60 mt-3 text-base">Notre engagement en quelques chiffres clés.</p>
+            <p className="mt-3 text-base text-white/65">Des repères concrets sur les services, les zones et la rémunération.</p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {stats.map((stat) => {
-              const Icon = stat.icon
-              return (
-                <div
-                  key={stat.label}
-                  className="flex flex-col items-center text-center p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
-                >
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center mb-3"
-                    style={{ background: `${stat.color}20` }}
-                  >
-                    <Icon size={20} color={stat.color} />
-                  </div>
-                  <div
-                    className="text-2xl lg:text-3xl font-black text-white"
-                    style={{ fontFamily: 'Barlow, sans-serif', color: stat.color }}
-                  >
-                    {stat.value}
-                  </div>
-                  <div className="text-white/80 text-xs font-semibold mt-1">{stat.label}</div>
-                  <div className="text-white/40 text-xs">{stat.sublabel}</div>
-                </div>
-              )
-            })}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {facts.map((fact) => (
+              <div key={fact.label} className="rounded-2xl border border-white/10 bg-white/5 p-5 text-center">
+                <div className="text-3xl font-black text-[#f97316]" style={{ fontFamily: 'Barlow, sans-serif' }}>{fact.value}</div>
+                <div className="mt-1 text-sm font-semibold text-white/90">{fact.label}</div>
+                <div className="mt-1 text-xs text-white/50">{fact.detail}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Why us section */}
-      <section className="py-16 lg:py-24 bg-white" aria-labelledby="why-heading">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            {/* Left: Image */}
+      <section className="bg-white py-16 lg:py-24" aria-labelledby="why-heading">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1f4a] to-[#1f3d87] p-8 text-white shadow-xl sm:p-10">
+            <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#f97316]/15" aria-hidden="true" />
             <div className="relative">
-              <div className="relative h-[400px] lg:h-[520px] rounded-3xl overflow-hidden shadow-2xl">
-                <Image
-                  src="/images/about-team.jpg"
-                  alt="L'équipe MOSALA MABOKO"
-                  fill
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0f1f4a]/50 to-transparent" />
-              </div>
-
-              {/* Floating badge */}
-              <div className="absolute -bottom-5 -right-5 bg-[#f97316] text-white rounded-2xl p-5 shadow-xl">
-                <div className="text-3xl font-black" style={{ fontFamily: 'Barlow, sans-serif' }}>
-                  98%
-                </div>
-                <div className="text-xs font-semibold opacity-90">Clients satisfaits</div>
-              </div>
-              <div className="absolute -top-5 -left-5 bg-white rounded-2xl p-4 shadow-xl border border-gray-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-[#1f3d87]/10 flex items-center justify-center">
-                    <ShieldCheck size={16} className="text-[#1f3d87]" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-gray-900">Certifié</div>
-                    <div className="text-xs text-gray-500">MOSALA MABOKO</div>
-                  </div>
-                </div>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#ff7a1a]">Mosala ya Maboko</p>
+              <h3 className="mt-4 max-w-md text-3xl font-black leading-tight sm:text-4xl" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
+                Travaux et dépannages, dans les 24 communes de Kinshasa.
+              </h3>
+              <p className="mt-4 max-w-md leading-relaxed text-white/70">
+                Le parcours commence par le choix d’un travail, puis précise le lieu, la date souhaitée et les coordonnées de contact.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm">8 domaines officiels</span>
+                <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm">Kinshasa, RDC</span>
               </div>
             </div>
+          </div>
 
-            {/* Right: Content */}
-            <div>
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1f3d87]/10 border border-[#1f3d87]/20 mb-4">
-                <span className="w-2 h-2 rounded-full bg-[#1f3d87]" aria-hidden="true" />
-                <span className="text-[#1f3d87] text-sm font-semibold">Pourquoi nous choisir</span>
-              </div>
-
-              <h2
-                id="why-heading"
-                className="text-3xl lg:text-4xl font-black text-gray-900 mb-4 text-balance"
-                style={{ fontFamily: 'Barlow, Inter, sans-serif' }}
-              >
-                Le bon technicien,{' '}
-                <span className="text-[#f97316]">au bon moment !</span>
-              </h2>
-              <p className="text-gray-600 text-base leading-relaxed mb-8 text-pretty">
-                MOSALA MABOKO brise la chaîne de recommandations incertaines. Nous recrutons, formons
-                et certifions nos techniciens pour vous garantir une prestation de qualité, sans surprises.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {trustItems.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <div
-                      key={item.title}
-                      className="flex items-start gap-3 p-4 rounded-xl bg-gray-50 border border-gray-100"
-                    >
-                      <div className="w-9 h-9 rounded-lg bg-[#1f3d87]/10 flex items-center justify-center shrink-0">
-                        <Icon size={18} className="text-[#1f3d87]" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-gray-900 mb-1">{item.title}</h3>
-                        <p className="text-xs text-gray-600 leading-relaxed">{item.desc}</p>
-                      </div>
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#1f3d87]/20 bg-[#1f3d87]/10 px-4 py-2">
+              <span className="h-2 w-2 rounded-full bg-[#f97316]" aria-hidden="true" />
+              <span className="text-sm font-semibold text-[#1f3d87]">Comment préparer une demande</span>
+            </div>
+            <h2 id="why-heading" className="mb-4 text-3xl font-black text-gray-900 text-balance lg:text-4xl" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
+              Les informations utiles, dès le départ.
+            </h2>
+            <p className="mb-8 text-base leading-relaxed text-gray-600">
+              Un bon descriptif aide l’équipe à comprendre le besoin et à organiser la suite avec le client.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {steps.map((step) => {
+                const Icon = step.icon
+                return (
+                  <div key={step.title} className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1f3d87]/10">
+                      <Icon size={18} className="text-[#1f3d87]" />
                     </div>
-                  )
-                })}
-              </div>
+                    <div>
+                      <h3 className="mb-1 text-sm font-bold text-gray-900">{step.title}</h3>
+                      <p className="text-xs leading-relaxed text-gray-600">{step.description}</p>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>

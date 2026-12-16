@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Search, Zap, Star, CheckCircle, ArrowRight } from 'lucide-react'
+import { Search, Zap, CheckCircle, ArrowRight } from 'lucide-react'
 
 const heroSlides = [
   {
@@ -22,7 +22,7 @@ const heroSlides = [
     couleur: '#f97316',
   },
   {
-    metier: 'Menuisier',
+    metier: 'Monteur de meubles',
     image: '/images/hero-menuisier.jpg',
     couleur: '#f97316',
   },
@@ -34,10 +34,10 @@ const heroSlides = [
 ]
 
 const stats = [
-  { value: '500+', label: 'Techniciens certifiés' },
-  { value: '1 200+', label: 'Interventions réalisées' },
-  { value: '7', label: 'Catégories de services' },
-  { value: '98%', label: 'Clients satisfaits' },
+  { value: '8', label: 'Domaines de services' },
+  { value: '24', label: 'Communes de Kinshasa' },
+  { value: '70%', label: 'Part prévue pour l’artisan' },
+  { value: '30%', label: 'Part de la plateforme' },
 ]
 
 export default function HeroSection() {
@@ -91,7 +91,7 @@ export default function HeroSection() {
       >
         <Image
           src={slide.image}
-          alt={`Technicien ${slide.metier} MOSALA MABOKO`}
+            alt={`Professionnel en ${slide.metier} MOSALA MABOKO`}
           fill
           className="object-cover object-center"
           priority
@@ -113,7 +113,7 @@ export default function HeroSection() {
               height: i === currentIndex ? '32px' : '8px',
               backgroundColor: i === currentIndex ? '#f97316' : 'rgba(255,255,255,0.3)',
             }}
-            aria-label={`Voir artisan ${s.metier}`}
+            aria-label={`Voir service ${s.metier}`}
           />
         ))}
       </div>
@@ -122,9 +122,9 @@ export default function HeroSection() {
         <div className="max-w-2xl">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#f97316]/20 border border-[#f97316]/30 mb-6">
-            <Star size={14} className="text-[#f97316]" fill="#f97316" />
+            <Zap size={14} className="text-[#f97316]" fill="#f97316" />
             <span className="text-[#f97316] text-sm font-semibold">
-              La plateforme #1 en RDC
+              Des services techniques à Kinshasa
             </span>
           </div>
 
@@ -133,7 +133,7 @@ export default function HeroSection() {
             className="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-tight text-balance mb-4"
             style={{ fontFamily: 'Barlow, Inter, sans-serif' }}
           >
-            Le meilleur{' '}
+            Trouvez un{' '}
             <span
               className="text-[#f97316] inline-block"
               style={{
@@ -145,12 +145,11 @@ export default function HeroSection() {
               {slide.metier}
             </span>
             <br />
-            est déjà en chemin !
+            pour vos travaux à Kinshasa.
           </h1>
 
           <p className="text-white/75 text-lg leading-relaxed mb-8 text-pretty">
-            Des techniciens certifiés et formés par MOSALA MABOKO, disponibles à Kinshasa et dans toute l&apos;Afrique Francophone.
-            Réservez en 2 minutes, payez par mobile money.
+            Choisissez un service, décrivez votre besoin et indiquez où et quand vous souhaitez une intervention.
           </p>
 
           {/* Search bar */}
@@ -190,15 +189,15 @@ export default function HeroSection() {
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-2 text-white/80 text-sm">
               <CheckCircle size={16} className="text-[#f97316]" />
-              Techniciens certifiés
+              8 domaines de services
             </div>
             <div className="flex items-center gap-2 text-white/80 text-sm">
               <CheckCircle size={16} className="text-[#f97316]" />
-              Devis gratuit
+              24 communes à Kinshasa
             </div>
             <div className="flex items-center gap-2 text-white/80 text-sm">
               <CheckCircle size={16} className="text-[#f97316]" />
-              Paiement mobile money
+              70% de rémunération prévue pour l’artisan
             </div>
           </div>
 
@@ -216,7 +215,7 @@ export default function HeroSection() {
               className="flex items-center gap-2 px-7 py-4 border-2 border-white/30 text-white font-bold rounded-full hover:bg-white/10 hover:border-white transition-all text-base"
             >
               <Zap size={18} className="text-[#f97316]" />
-              Urgence 24h/24
+              Demander une intervention urgente
             </Link>
           </div>
         </div>

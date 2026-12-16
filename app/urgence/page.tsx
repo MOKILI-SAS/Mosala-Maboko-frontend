@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Navbar from '@/components/mosala/Navbar'
 import Footer from '@/components/mosala/Footer'
+import { SITE_CONFIG } from '@/lib/config'
 import Link from 'next/link'
 import {
   Zap,
@@ -13,7 +14,6 @@ import {
   MessageCircle,
   ArrowRight,
   CheckCircle,
-  Clock,
   MapPin,
 } from 'lucide-react'
 
@@ -53,9 +53,9 @@ const urgenceTypes = [
 ]
 
 const steps = [
-  { num: '01', title: 'Appelez-nous maintenant', desc: 'Composez notre numéro d\'urgence. Un conseiller décroche immédiatement.' },
-  { num: '02', title: 'Décrivez votre situation', desc: 'Indiquez votre commune et le type de problème. Nous évaluons le degré d\'urgence.' },
-  { num: '03', title: 'Technicien dépêché', desc: 'Un technicien certifié est envoyé chez vous dans les meilleurs délais.' },
+  { num: '01', title: 'Décrivez la situation', desc: 'Choisissez le type de problème et indiquez votre numéro de téléphone.' },
+  { num: '02', title: 'Préparez le message', desc: 'Ajoutez votre commune pour aider à situer le besoin.' },
+  { num: '03', title: 'Contactez-nous', desc: 'Le message est préparé dans WhatsApp. Vérifiez-le puis envoyez-le.' },
 ]
 
 export default function UrgencePage() {
@@ -66,7 +66,20 @@ export default function UrgencePage() {
   const [sent, setSent] = useState(false)
 
   const handleCall = () => {
-    window.location.href = 'tel:+243000000000'
+    window.location.href = `tel:${SITE_CONFIG.contact.phoneE164}`
+  }
+
+  const handleWhatsAppSubmit = () => {
+    const type = urgenceTypes.find((item) => item.id === selectedType)?.label ?? 'Urgence'
+    const message = [
+      'Bonjour, je souhaite signaler une situation urgente.',
+      `Type : ${type}`,
+      `Nom : ${nom.trim() || 'Non précisé'}`,
+      `Téléphone : ${tel.trim()}`,
+      `Commune : ${commune.trim() || 'Non précisée'}`,
+    ].join('\n')
+    window.open(`${SITE_CONFIG.contact.whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+    setSent(true)
   }
 
   return (
@@ -88,7 +101,7 @@ export default function UrgencePage() {
         <div className="relative max-w-4xl mx-auto px-4 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/20 border border-red-400/40 mb-6">
             <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" aria-hidden="true" />
-            <span className="text-red-300 text-sm font-bold uppercase tracking-wide">Service d&apos;urgence 24h/24</span>
+            <span className="text-red-300 text-sm font-bold uppercase tracking-wide">Besoin urgent</span>
           </div>
 
           <h1
@@ -98,8 +111,8 @@ export default function UrgencePage() {
             Vous avez une <span className="text-[#f97316]">urgence ?</span>
           </h1>
           <p className="text-white/70 text-lg mb-8 max-w-xl mx-auto text-pretty">
-            Appelez-nous maintenant. Un technicien certifié MOSALA MABOKO est disponible
-            7j/7, 24h/24 pour les situations d&apos;urgence à Kinshasa.
+            Appelez-nous ou préparez un message WhatsApp pour décrire la situation. La disponibilité
+            et le délai d&apos;intervention sont à confirmer avec notre équipe.
           </p>
 
           {/* Big CTA */}
@@ -110,10 +123,10 @@ export default function UrgencePage() {
               aria-label="Appeler le numéro d'urgence MOSALA MABOKO"
             >
               <Phone size={26} />
-              +243 XXX XXX XXX
+              {SITE_CONFIG.contact.phoneDisplay}
             </button>
             <a
-              href="https://wa.me/243000000000"
+              href={SITE_CONFIG.contact.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 px-7 py-5 bg-[#25D366] text-white font-bold rounded-2xl hover:bg-[#20bd5c] transition-all text-base"
@@ -123,9 +136,7 @@ export default function UrgencePage() {
             </a>
           </div>
 
-          <p className="text-white/40 text-sm mt-4">
-            Disponible 7j/7 — 24h/24 — Techniciens certifiés
-          </p>
+          <p className="text-white/55 text-sm mt-4">En cas de danger immédiat, contactez les services de secours officiels.</p>
         </div>
       </div>
 
@@ -137,7 +148,7 @@ export default function UrgencePage() {
             className="text-2xl lg:text-3xl font-black text-gray-900 text-center mb-10"
             style={{ fontFamily: 'Barlow, Inter, sans-serif' }}
           >
-            Comment fonctionne notre service d&apos;urgence ?
+            Comment signaler une urgence ?
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {steps.map((step) => (
@@ -175,7 +186,7 @@ export default function UrgencePage() {
             Signaler une urgence en ligne
           </h2>
           <p className="text-gray-500 text-center text-sm mb-10">
-            Remplissez ce formulaire rapide et nous vous rappelons immédiatement.
+            Le formulaire prépare un message WhatsApp ; vous gardez la main pour le vérifier et l&apos;envoyer.
           </p>
 
           {sent ? (
@@ -184,11 +195,10 @@ export default function UrgencePage() {
                 <CheckCircle size={32} className="text-green-500" />
               </div>
               <h3 className="text-xl font-black text-gray-900 mb-2" style={{ fontFamily: 'Barlow, sans-serif' }}>
-                Urgence signalée !
+                Vérifiez votre message WhatsApp
               </h3>
               <p className="text-gray-600 text-sm mb-6">
-                Nous vous rappelons dans les <strong>3 à 20 minutes</strong>.
-                Merci de garder votre téléphone à portée de main.
+                WhatsApp a été ouvert avec les informations saisies. Envoyez le message pour nous transmettre votre demande.
               </p>
               <Link
                 href="/"
@@ -281,30 +291,30 @@ export default function UrgencePage() {
                 </div>
               </div>
 
-              {/* Guarantees */}
+              {/* Information about what the form does */}
               <div className="flex flex-wrap gap-4 p-4 bg-gray-50 rounded-xl mb-6">
                 <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Clock size={14} className="text-[#f97316]" />
-                  Rappel en 3–20 minutes
+                  <MessageCircle size={14} className="text-[#f97316]" />
+                  Message préparé dans WhatsApp
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <MapPin size={14} className="text-green-600" />
+                  Commune facultative
                 </div>
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <CheckCircle size={14} className="text-green-500" />
-                  Technicien certifié
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <CheckCircle size={14} className="text-green-500" />
-                  Devis avant intervention
+                  Envoi confirmé par vous
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
-                  onClick={() => tel.trim() && setSent(true)}
-                  disabled={!tel.trim()}
+                  onClick={handleWhatsAppSubmit}
+                  disabled={!tel.trim() || !selectedType}
                   className="flex items-center justify-center gap-2 px-7 py-4 bg-[#f97316] text-white font-bold rounded-full hover:bg-[#ea6600] disabled:opacity-50 disabled:cursor-not-allowed transition-all text-base"
                 >
-                  Signaler l&apos;urgence
+                  Continuer dans WhatsApp
                   <ArrowRight size={18} />
                 </button>
                 <button
@@ -326,7 +336,7 @@ export default function UrgencePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <p className="text-red-800 text-sm font-semibold">
             En cas de danger immédiat (incendie, explosion, fuite de gaz), évacuez les lieux et
-            contactez d&apos;abord les services de secours officiels.
+            contactez d&apos;abord les services de secours officiels. MOSALA MABOKO n&apos;est pas un service de secours.
           </p>
         </div>
       </div>

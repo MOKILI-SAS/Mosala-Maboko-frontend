@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, Barlow } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { SITE_CONFIG } from '@/lib/config'
 import './globals.css'
 
 const inter = Inter({
@@ -17,9 +18,10 @@ const barlow = Barlow({
 })
 
 export const metadata: Metadata = {
-  title: 'MOSALA MABOKO — Techniciens Certifiés RDC & Afrique Francophone',
+  metadataBase: new URL(SITE_CONFIG.url),
+  title: 'MOSALA MABOKO — Services techniques à Kinshasa',
   description:
-    "La plateforme de mise en relation #1 en RDC. Connectez-vous instantanément à des techniciens certifiés : électricité, plomberie, carrelage, peinture, menuiserie et bien plus. Des pros qualifiés près de chez vous.",
+    "Trouvez un professionnel pour vos travaux à Kinshasa : électricité, plomberie et cuisine, carrelage, froid et climatisation, fixations, montage de meubles, peinture et nettoyage.",
   keywords: [
     'technicien Kinshasa',
     'artisan RDC',
@@ -28,21 +30,21 @@ export const metadata: Metadata = {
     'MOSALA MABOKO',
     'réparation maison',
     'mise en relation technicien',
-    'Afrique francophone',
+    'services techniques Kinshasa',
   ],
   authors: [{ name: 'MOSALA MABOKO' }],
   creator: 'MOSALA MABOKO',
   openGraph: {
-    title: 'MOSALA MABOKO — Techniciens Certifiés RDC',
-    description: 'Des techniciens certifiés près de chez vous. Électricité, plomberie, peinture et plus.',
+    title: 'MOSALA MABOKO — Services techniques à Kinshasa',
+    description: 'Réservez des services techniques à Kinshasa : électricité, plomberie, carrelage, climatisation, peinture et nettoyage.',
     type: 'website',
     locale: 'fr_CD',
     siteName: 'MOSALA MABOKO',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'MOSALA MABOKO — Techniciens Certifiés RDC',
-    description: 'Des techniciens certifiés près de chez vous.',
+    title: 'MOSALA MABOKO — Services techniques à Kinshasa',
+    description: 'Trouvez un professionnel pour vos travaux à Kinshasa.',
   },
   generator: 'v0.app',
 }

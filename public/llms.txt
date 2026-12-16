@@ -1,0 +1,33 @@
+# Mosala ya Maboko
+
+> Plateforme congolaise de mise en relation entre particuliers, entreprises et artisans qualifies a Kinshasa (Republique Democratique du Congo).
+
+## Identite & Coordonnees Officielles
+- Nom : Mosala ya Maboko
+- Zone d'intervention principale : Kinshasa (24 communes)
+- Site web : https://mosalamaboko.cd
+- Email officiel : contact@mosalamaboko.cd
+- Telephone & WhatsApp : +243997839000
+
+## Services Proposes
+- Electricite : installations, tableaux, prises, disjoncteurs, depannage.
+- Plomberie & Cuisine : fuites, robinetterie, sanitaires, chauffe-eau, debouchage.
+- Carrelage & Sol : pose carrelage sol et mural, chape, poncage.
+- Peinture & Decoration : peinture interieure/exterieure, enduit, revetements.
+- Froid & Climatisation : installation split, entretien, depannage gaz.
+- Fixations & Poses : TV murale, etageres, tringles, miroirs.
+- Montage & Demontage : meubles, armoires, bureaux, dressings.
+
+## Parcours Publics Indexables
+- [Accueil](https://mosalamaboko.cd/) : Presentation de la plateforme et acces rapide.
+- [Catalogue des services](https://mosalamaboko.cd/services) : Liste des categories et sous-categories de travaux.
+- [Demander un service](https://mosalamaboko.cd/reservation) : Formulaire multi-etapes de reservation et devis.
+- [Service d'urgence](https://mosalamaboko.cd/urgence) : Signalement prioritaire et ligne d'appel directe.
+- [Devenir technicien](https://mosalamaboko.cd/inscription-technicien) : Depot de candidature artisan.
+- [A propos](https://mosalamaboko.cd/a-propos) : Mission, vision et valeurs a Kinshasa et en RDC.
+- [Contact](https://mosalamaboko.cd/contact) : Formulaire particuliers et entreprises.
+
+## Espaces Authentifies (Non Indexables)
+- Espace Client (/dashboard/user)
+- Espace Artisan (/dashboard/artisan)
+- Backoffice Administrateur (/dashboard/admin)

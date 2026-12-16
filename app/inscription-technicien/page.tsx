@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import Navbar from '@/components/mosala/Navbar'
 import Footer from '@/components/mosala/Footer'
-import { User, Briefcase, MapPin, CheckCircle, ArrowRight, ArrowLeft, Upload } from 'lucide-react'
+import { User, Briefcase, MapPin, CheckCircle, ArrowRight, ArrowLeft } from 'lucide-react'
+import { ApiError, submitArtisanApplication } from '@/lib/api'
+import { KINSHASA_COMMUNES } from '@/lib/taxonomy'
 
 const STEPS = [
   { label: 'Identité', icon: User, key: 'identity' },
@@ -15,20 +17,15 @@ const STEPS = [
 const DOMAINES = [
   { id: 'electricite', label: 'Électricité' },
   { id: 'plomberie', label: 'Plomberie & Cuisine' },
-  { id: 'carrelage', label: 'Carrelage & Sol' },
-  { id: 'peinture', label: 'Peinture & Décoration' },
+  { id: 'carrelage', label: 'Carrelage' },
+  { id: 'peinture', label: 'Peinture, décoration & ébénisterie' },
   { id: 'froid', label: 'Froid & Climatisation' },
-  { id: 'fixations', label: 'Fixations & Poses' },
-  { id: 'montage', label: 'Montage & Démontage' },
-  { id: 'autres', label: 'Autres services' },
+  { id: 'fixations', label: "Fixations d'objets" },
+  { id: 'montage', label: 'Montage – Démontage de meubles' },
+  { id: 'cleaning', label: 'Cleaning' },
 ]
 
-const COMMUNES_KINSHASA = [
-  'Barumbu', 'Bumbu', 'Bandalungwa', 'Binza', 'Biyela', 'Gombe', 'Kalamu',
-  'Kasa-Vubu', 'Kimbanseke', 'Kisenso', 'Kitambo', 'Lemba', 'Limete',
-  'Lingwala', 'Makala', 'Maluku', 'Masina', 'Matete', 'Mont-Ngafula',
-  'Ndjili', 'Ngaba', 'Ngaliema', 'Ngiri-Ngiri', 'Nsele', 'Selembao',
-]
+const COMMUNES_KINSHASA = KINSHASA_COMMUNES
 
 const NIVEAUX_TECH = [
   { value: 'base', label: 'Niveau de base (utilisation courante)' },
@@ -38,10 +35,30 @@ const NIVEAUX_TECH = [
 
 const LANGUES = ['Français', 'Lingala', 'Swahili', 'Tshiluba', 'Kikongo', 'Anglais']
 const EXPERIENCES = ['Moins d\'1 an', '1–3 ans', '3–5 ans', '5–10 ans', 'Plus de 10 ans']
+const DOMAIN_CATEGORY_IDS: Record<string, number> = {
+  electricite: 1,
+  plomberie: 2,
+  carrelage: 3,
+  peinture: 4,
+  froid: 5,
+  fixations: 6,
+  montage: 7,
+  cleaning: 8,
+}
+const LANGUAGE_IDS: Record<string, number> = {
+  Français: 1,
+  Lingala: 2,
+  Swahili: 3,
+  Tshiluba: 4,
+  Kikongo: 5,
+  Anglais: 6,
+}
 
 export default function InscriptionTechnicienPage() {
   const [step, setStep] = useState(0)
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const [form, setForm] = useState({
     // Identity
     nom: '',
@@ -93,6 +110,7 @@ export default function InscriptionTechnicienPage() {
     if (step === 1) {
       if (form.domaines.length === 0) errs.domaines = 'Sélectionnez au moins un domaine'
       if (!form.experience) errs.experience = "L'expérience est requise"
+      if (!form.niveauTech) errs.niveauTech = 'Indiquez votre niveau avec les outils numériques'
     }
     if (step === 2) {
       if (!form.commune) errs.commune = 'La commune est requise'
@@ -111,8 +129,35 @@ export default function InscriptionTechnicienPage() {
 
   const prev = () => setStep((s) => Math.max(s - 1, 0))
 
-  const handleSubmit = () => {
-    if (validate()) setSubmitted(true)
+  const handleSubmit = async () => {
+    if (!validate() || submitting) return
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      await submitArtisanApplication({
+        nom: form.nom.trim(),
+        prenom: form.prenom.trim(),
+        telephone: form.telephone.trim(),
+        email: form.email.trim() || undefined,
+        sexe: form.sexe || undefined,
+        date_naissance: form.dateNaissance || undefined,
+        years_of_experience_id: EXPERIENCES.indexOf(form.experience) + 1,
+        technology_level_id: NIVEAUX_TECH.findIndex((level) => level.value === form.niveauTech) + 1,
+        experience_description: form.description.trim() || undefined,
+        province: form.province,
+        commune: form.commune,
+        quartier: form.quartier.trim(),
+        avenue: form.avenue.trim() || undefined,
+        numero: form.numero.trim() || undefined,
+        category_ids: form.domaines.map((id) => DOMAIN_CATEGORY_IDS[id]).filter(Boolean),
+        language_ids: form.langues.map((language) => LANGUAGE_IDS[language]).filter(Boolean),
+      })
+      setSubmitted(true)
+    } catch (error) {
+      setSubmitError(error instanceof ApiError ? error.message : 'Votre candidature n’a pas pu être enregistrée. Réessayez ou contactez-nous par téléphone.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const inputClass = (field: string) =>
@@ -127,24 +172,22 @@ export default function InscriptionTechnicienPage() {
       <div>
         <Navbar />
         <div className="min-h-[70vh] flex items-center justify-center bg-gray-50">
-          <div className="text-center max-w-md mx-auto px-4 py-16">
+                <div className="text-center max-w-md mx-auto px-4 py-16">
             <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
               <CheckCircle size={40} className="text-green-500" />
             </div>
             <h1 className="text-3xl font-black text-gray-900 mb-3" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
-              Demande envoyée !
+              Candidature enregistrée
             </h1>
             <p className="text-gray-600 leading-relaxed mb-6">
-              Votre candidature a bien été reçue. L&apos;équipe MOSALA MABOKO vous contactera
-              sous 48h pour un entretien et les tests de compétence.
+              Votre candidature a été transmise à l’équipe MOSALA MABOKO. Elle sera étudiée avant toute mise en relation.
             </p>
             <div className="bg-[#1f3d87]/5 border border-[#1f3d87]/20 rounded-xl p-4 text-sm text-[#1f3d87] text-left mb-8">
               <p className="font-semibold mb-2">Prochaines étapes :</p>
               <ul className="space-y-1 text-sm">
-                <li className="flex items-center gap-2"><ArrowRight size={12} />Appel de confirmation de notre équipe</li>
-                <li className="flex items-center gap-2"><ArrowRight size={12} />Entretien et tests de compétence</li>
-                <li className="flex items-center gap-2"><ArrowRight size={12} />Certification MOSALA MABOKO</li>
-                <li className="flex items-center gap-2"><ArrowRight size={12} />Intégration sur la plateforme</li>
+                <li className="flex items-center gap-2"><ArrowRight size={12} />Vérification des informations transmises</li>
+                <li className="flex items-center gap-2"><ArrowRight size={12} />Prise de contact si des précisions sont nécessaires</li>
+                <li className="flex items-center gap-2"><ArrowRight size={12} />Confirmation avant toute mise en relation</li>
               </ul>
             </div>
             <a href="/" className="inline-flex items-center gap-2 px-6 py-3 bg-[#1f3d87] text-white font-semibold rounded-full hover:bg-[#152c63] transition-colors">
@@ -172,7 +215,7 @@ export default function InscriptionTechnicienPage() {
             <span className="text-[#f97316]">MOSALA MABOKO</span>
           </h1>
           <p className="text-white/70 text-base max-w-xl mx-auto">
-            Rejoignez notre réseau de techniciens certifiés et développez votre activité en RDC.
+            Présentez vos domaines de travail et vos zones d’intervention à Kinshasa.
           </p>
         </div>
       </div>
@@ -295,17 +338,6 @@ export default function InscriptionTechnicienPage() {
                   </div>
                 </div>
 
-                {/* CV upload */}
-                <div className="mt-4">
-                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                    CV (facultatif)
-                  </label>
-                  <div className="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:border-[#1f3d87]/40 transition-colors cursor-pointer">
-                    <Upload size={24} className="mx-auto mb-2 text-gray-400" />
-                    <p className="text-sm text-gray-500">Glissez votre CV ici ou cliquez pour parcourir</p>
-                    <p className="text-xs text-gray-400 mt-1">PDF, DOC — max 5MB</p>
-                  </div>
-                </div>
               </div>
             )}
 
@@ -393,7 +425,7 @@ export default function InscriptionTechnicienPage() {
                   {/* Niveau tech */}
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Niveau technologique
+                      Niveau technologique <span className="text-red-500">*</span>
                     </label>
                     <div className="space-y-2">
                       {NIVEAUX_TECH.map((n) => (
@@ -414,6 +446,7 @@ export default function InscriptionTechnicienPage() {
                         </button>
                       ))}
                     </div>
+                    {errors.niveauTech && <p className="text-red-500 text-xs mt-2">{errors.niveauTech}</p>}
                   </div>
 
                   {/* Description */}
@@ -545,9 +578,7 @@ export default function InscriptionTechnicienPage() {
                   <div className="bg-[#1f3d87]/5 border border-[#1f3d87]/20 rounded-xl p-4 text-sm text-[#1f3d87]">
                     <p className="font-semibold mb-1">Processus après soumission :</p>
                     <p className="text-sm leading-relaxed">
-                      Notre équipe vous contactera sous 48h pour un entretien téléphonique et les
-                      tests de compétence. En cas de validation, vous serez intégré(e) sur la plateforme
-                      comme technicien(ne) certifié(e) MOSALA MABOKO.
+                      L’équipe examinera les informations avant toute mise en relation. La disponibilité, les conditions et les prochaines étapes seront précisées au candidat.
                     </p>
                   </div>
 
@@ -576,6 +607,7 @@ export default function InscriptionTechnicienPage() {
             )}
 
             {/* Navigation buttons */}
+            {submitError && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{submitError}</p>}
             <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-100">
               <button
                 type="button"
@@ -608,9 +640,10 @@ export default function InscriptionTechnicienPage() {
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-[#f97316] text-white rounded-xl text-sm font-bold hover:bg-[#ea6600] transition-colors"
+                  disabled={submitting}
+                  className="flex items-center gap-2 px-6 py-2.5 bg-[#f97316] text-white rounded-xl text-sm font-bold hover:bg-[#ea6600] disabled:opacity-60 transition-colors"
                 >
-                  Soumettre ma candidature
+                  {submitting ? 'Envoi…' : 'Soumettre ma candidature'}
                   <ArrowRight size={16} />
                 </button>
               )}

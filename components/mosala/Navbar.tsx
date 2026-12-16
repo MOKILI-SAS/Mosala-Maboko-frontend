@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Menu, X, Phone, User, ChevronDown, Zap } from 'lucide-react'
 import MosalaLogo from './MosalaLogo'
+import { SITE_CONFIG } from '@/lib/config'
 
 const navLinks = [
   { label: 'Accueil', href: '/' },
@@ -62,9 +63,9 @@ export default function Navbar() {
         </div>
         <div className="flex items-center gap-4">
           <span>Kinshasa, RDC</span>
-          <a href="tel:+243000000000" className="flex items-center gap-1 hover:text-[#f97316] transition-colors">
+          <a href={`tel:${SITE_CONFIG.contact.phoneE164}`} className="flex items-center gap-1 hover:text-[#f97316] transition-colors">
             <Phone size={11} />
-            +243 XXX XXX XXX
+            {SITE_CONFIG.contact.phoneDisplay}
           </a>
         </div>
       </div>

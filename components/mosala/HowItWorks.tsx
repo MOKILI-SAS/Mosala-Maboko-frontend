@@ -9,31 +9,31 @@ const steps = [
     icon: ClipboardList,
     title: 'Décrivez votre besoin',
     description:
-      'Choisissez votre service parmi nos catégories ou décrivez librement votre problème. Notre formulaire intelligent vous guide étape par étape.',
+      'Choisissez un domaine et les travaux concernés, puis ajoutez les détails utiles à la demande.',
     color: '#f97316',
   },
   {
     step: '02',
     icon: UserCheck,
-    title: 'Confirmation & Devis',
+    title: 'Précisez le rendez-vous',
     description:
-      "MOSALA MABOKO vous envoie une confirmation et un devis provisoire. Un technicien certifié est affecté à votre demande sous 2h.",
+      'Indiquez la commune, le quartier, la date souhaitée et un numéro où vous joindre.',
     color: '#1f3d87',
   },
   {
     step: '03',
     icon: Wrench,
-    title: 'Intervention chez vous',
+    title: 'Coordination de la demande',
     description:
-      'Le technicien se déplace à votre adresse à la date convenue. Il établit un devis définitif sur place et commence les travaux après validation.',
+      'Votre demande est enregistrée. La coordination peut vous contacter pour confirmer les détails et organiser la suite.',
     color: '#10b981',
   },
   {
     step: '04',
     icon: Star,
-    title: 'Évaluez la prestation',
+    title: 'Suivi après intervention',
     description:
-      'Après les travaux, réglez par mobile money, espèces ou carte. Notez votre technicien pour maintenir la qualité de notre réseau.',
+      'L’application mobile, actuellement en préparation, proposera le suivi des demandes, les échanges et les avis après les travaux.',
     color: '#8b5cf6',
   },
 ]
@@ -50,7 +50,7 @@ export default function HowItWorks() {
         <div className="text-center mb-14">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#f97316]/10 border border-[#f97316]/20 mb-4">
             <span className="w-2 h-2 rounded-full bg-[#f97316]" aria-hidden="true" />
-            <span className="text-[#f97316] text-sm font-semibold">Simple & Rapide</span>
+            <span className="text-[#f97316] text-sm font-semibold">Un parcours en 4 étapes</span>
           </div>
           <h2
             id="how-heading"
@@ -61,7 +61,7 @@ export default function HowItWorks() {
           </h2>
           <div className="w-12 h-1 bg-[#1f3d87] mx-auto mt-3 rounded-full" aria-hidden="true" />
           <p className="text-gray-600 mt-4 text-base max-w-xl mx-auto text-pretty">
-            En 4 étapes simples, trouvez et réservez votre technicien certifié MOSALA MABOKO.
+            En 4 étapes, préparez une demande de travaux à Kinshasa.
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export default function HowItWorks() {
             Commencer ma réservation
             <ArrowRight size={18} />
           </Link>
-          <p className="mt-3 text-gray-500 text-sm">Gratuit, sans engagement, réponse en 2h</p>
+          <p className="mt-3 text-gray-500 text-sm">Préparez le service, le lieu, la date et vos coordonnées.</p>
         </div>
       </div>
     </section>

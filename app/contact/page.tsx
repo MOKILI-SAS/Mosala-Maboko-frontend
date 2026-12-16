@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Navbar from '@/components/mosala/Navbar'
 import Footer from '@/components/mosala/Footer'
+import { SITE_CONFIG } from '@/lib/config'
 import {
   Phone,
   Mail,
@@ -79,7 +80,7 @@ export default function ContactPage() {
             </h1>
             <p className="text-gray-600 leading-relaxed mb-8">
               Merci de nous avoir contactés. Notre équipe vous répondra dans les meilleurs délais,
-              généralement sous 24h ouvrables.
+              dès que possible pendant les heures d’ouverture du service client.
             </p>
             <a
               href="/"
@@ -127,7 +128,7 @@ export default function ContactPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
             <a
-              href="tel:+243000000000"
+              href={`tel:${SITE_CONFIG.contact.phoneE164}`}
               className="flex items-center gap-4 py-5 px-4 hover:bg-gray-50 transition-colors"
             >
               <div className="w-10 h-10 rounded-xl bg-[#f97316]/10 flex items-center justify-center shrink-0">
@@ -135,11 +136,11 @@ export default function ContactPage() {
               </div>
               <div>
                 <div className="text-xs text-gray-400 font-semibold uppercase tracking-wide">Téléphone</div>
-                <div className="text-sm font-bold text-gray-900">+243 XXX XXX XXX</div>
+                <div className="text-sm font-bold text-gray-900">{SITE_CONFIG.contact.phoneDisplay}</div>
               </div>
             </a>
             <a
-              href="mailto:info@mosalamaboko.com"
+              href={`mailto:${SITE_CONFIG.contact.email}`}
               className="flex items-center gap-4 py-5 px-4 hover:bg-gray-50 transition-colors"
             >
               <div className="w-10 h-10 rounded-xl bg-[#1f3d87]/10 flex items-center justify-center shrink-0">
@@ -147,7 +148,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <div className="text-xs text-gray-400 font-semibold uppercase tracking-wide">Email</div>
-                <div className="text-sm font-bold text-gray-900">info@mosalamaboko.com</div>
+                <div className="text-sm font-bold text-gray-900">{SITE_CONFIG.contact.email}</div>
               </div>
             </a>
             <div className="flex items-center gap-4 py-5 px-4">
@@ -184,7 +185,7 @@ export default function ContactPage() {
                   Nos conseillers répondent en quelques minutes.
                 </p>
                 <a
-                  href="https://wa.me/243000000000"
+                  href={SITE_CONFIG.contact.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-[#25D366] text-white text-sm font-semibold rounded-xl hover:bg-[#20bd5c] transition-colors"
@@ -200,14 +201,14 @@ export default function ContactPage() {
                   className="font-black text-gray-900 mb-4"
                   style={{ fontFamily: 'Barlow, sans-serif' }}
                 >
-                  Nos bureaux
+                  Siège social
                 </h3>
                 <div className="flex items-start gap-3">
                   <MapPin size={18} className="text-[#f97316] mt-0.5 shrink-0" />
                   <div className="text-sm text-gray-600 leading-relaxed">
                     <p className="font-semibold text-gray-900">MOSALA MABOKO</p>
-                    <p>Kinshasa, République Démocratique du Congo</p>
-                    <p className="mt-2 text-gray-500">www.mosalamaboko.com</p>
+                    <p>{SITE_CONFIG.legal.registeredOffice}</p>
+                    <p className="mt-2 text-gray-500">{SITE_CONFIG.officialDomain}</p>
                   </div>
                 </div>
               </div>
@@ -230,7 +231,7 @@ export default function ContactPage() {
                   Nous proposons des contrats dédiés aux PME et grandes entreprises.
                 </p>
                 <a
-                  href="mailto:entreprises@mosalamaboko.com"
+                  href={`mailto:${SITE_CONFIG.contact.email}`}
                   className="flex items-center gap-2 text-[#f97316] text-sm font-semibold hover:underline"
                 >
                   Contacter notre équipe B2B
@@ -249,7 +250,7 @@ export default function ContactPage() {
                   Envoyez-nous un message
                 </h2>
                 <p className="text-gray-500 text-sm mb-7">
-                  Remplissez ce formulaire et nous vous répondrons sous 24h.
+                  Remplissez ce formulaire pour transmettre votre message à notre équipe.
                 </p>
 
                 {/* Type toggle */}
