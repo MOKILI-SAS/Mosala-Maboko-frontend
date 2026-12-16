@@ -1,97 +1,250 @@
 'use client'
 
-import { useState } from 'react'
-import { Save, Settings, Bell, Shield, Globe, DollarSign } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { CheckCircle2, RefreshCw, Save, Sliders } from 'lucide-react'
+import { fetchAdminSettings, updateAdminSettings } from '@/lib/api'
+
+type CategoryTariff = {
+  id: number
+  name: string
+  slug: string
+  base_price_usd?: number | null
+  price_note?: string | null
+}
 
 export default function AdminParametresPage() {
-  const [commission, setCommission] = useState('10')
-  const [delaiValidation, setDelaiValidation] = useState('48')
-  const [notifEmail, setNotifEmail] = useState(true)
-  const [notifSMS, setNotifSMS] = useState(true)
-  const [maintenanceMode, setMaintenanceMode] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [feedback, setFeedback] = useState('')
+
+  const [usdToCdfRate, setUsdToCdfRate] = useState('2850')
+  const [freshpayMode, setFreshpayMode] = useState<'sandbox' | 'live'>('sandbox')
+  const [badgeFeeUsd, setBadgeFeeUsd] = useState('15')
+  const [depositUsd, setDepositUsd] = useState('10')
+  const [artisanShare, setArtisanShare] = useState('70')
+  const [platformCommission, setPlatformCommission] = useState('30')
+  const [categories, setCategories] = useState<CategoryTariff[]>([])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetchAdminSettings()
+      const s = res.settings || {}
+      setUsdToCdfRate(String(s.usd_to_cdf_rate?.value || res.usd_to_cdf_rate || 2850))
+      setFreshpayMode(s.freshpay_mode?.value === 'live' ? 'live' : 'sandbox')
+      setBadgeFeeUsd(String(s.artisan_badge_fee_usd?.value || '15'))
+      setDepositUsd(String(s.default_service_deposit_usd?.value || '10'))
+      setArtisanShare(String(s.artisan_share_percent?.value || '70'))
+      setPlatformCommission(String(s.platform_commission_percent?.value || '30'))
+      setCategories(Array.isArray(res.categories) ? res.categories : [])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de charger les paramètres plateforme.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+    setFeedback('')
+    try {
+      await updateAdminSettings({
+        usd_to_cdf_rate: Number(usdToCdfRate),
+        freshpay_mode: freshpayMode,
+        artisan_badge_fee_usd: Number(badgeFeeUsd),
+        default_service_deposit_usd: Number(depositUsd),
+        artisan_share_percent: Number(artisanShare),
+        platform_commission_percent: Number(platformCommission),
+        category_tariffs: categories.map((c) => ({
+          id: c.id,
+          base_price_usd: c.base_price_usd ?? null,
+          price_note: c.price_note || null,
+        })),
+      })
+      setFeedback('Paramètres plateforme et notes tarifaires enregistrés.')
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sauvegarde impossible.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <div className="space-y-8 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-black text-gray-900" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
-          Parametres
-        </h1>
-        <p className="text-gray-500 text-sm mt-1">Configuration generale de la plateforme MOSALA MABOKO</p>
-      </div>
-
-      {/* Finances */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-5">
-        <div className="flex items-center gap-2 mb-4">
-          <DollarSign size={18} className="text-[#1f3d87]" />
-          <h2 className="font-bold text-gray-900">Finances & Commissions</h2>
-        </div>
+    <form onSubmit={handleSave} className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Taux de commission (%)</label>
-          <input type="number" value={commission} onChange={e => setCommission(e.target.value)}
-            className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1f3d87]/20" />
-          <p className="text-xs text-gray-400 mt-1">Pourcentage preleve sur chaque mission terminee</p>
+          <h1 className="text-2xl font-black text-gray-900" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
+            Paramètres Plateforme, Taux &amp; FreshPay
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Configuration du taux de change USD/CDF, mode FreshPay, répartition 70/30 et règles d&apos;évaluation.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={load}
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50"
+        >
+          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Actualiser
+        </button>
       </div>
 
-      {/* Artisans */}
+      {error && (
+        <div role="alert" className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-medium">
+          {error}
+        </div>
+      )}
+      {feedback && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 font-semibold flex items-center gap-2">
+          <CheckCircle2 size={16} /> {feedback}
+        </div>
+      )}
+
       <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-5">
-        <div className="flex items-center gap-2 mb-4">
-          <Shield size={18} className="text-[#1f3d87]" />
-          <h2 className="font-bold text-gray-900">Validation des artisans</h2>
+        <div className="flex items-center gap-2 text-gray-900 font-bold">
+          <Sliders size={18} className="text-[#1f3d87]" /> Paramètres financiers &amp; FreshPay
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Delai de validation du dossier (heures)</label>
-          <input type="number" value={delaiValidation} onChange={e => setDelaiValidation(e.target.value)}
-            className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1f3d87]/20" />
-        </div>
-      </div>
 
-      {/* Notifications */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Bell size={18} className="text-[#1f3d87]" />
-          <h2 className="font-bold text-gray-900">Notifications</h2>
-        </div>
-        {[
-          { label: 'Notifications par email', desc: 'Envoyer des emails automatiques aux clients et artisans', value: notifEmail, set: setNotifEmail },
-          { label: 'Notifications SMS', desc: 'Envoyer des SMS via les operateurs locaux (M-PESA, Airtel)', value: notifSMS, set: setNotifSMS },
-        ].map((item) => (
-          <div key={item.label} className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-gray-900">{item.label}</p>
-              <p className="text-xs text-gray-400">{item.desc}</p>
-            </div>
-            <button
-              onClick={() => item.set(!item.value)}
-              className={`relative w-12 h-6 rounded-full transition-colors ${item.value ? 'bg-[#1f3d87]' : 'bg-gray-200'}`}>
-              <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${item.value ? 'translate-x-7' : 'translate-x-1'}`} />
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {/* Maintenance */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <Globe size={18} className="text-[#1f3d87]" />
-          <h2 className="font-bold text-gray-900">Plateforme</h2>
-        </div>
-        <div className="flex items-center justify-between gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <p className="text-sm font-medium text-gray-900">Mode maintenance</p>
-            <p className="text-xs text-gray-400">Desactiver temporairement l&apos;acces public a la plateforme</p>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">Taux USD → CDF</label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={usdToCdfRate}
+              onChange={(e) => setUsdToCdfRate(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#1f3d87]"
+            />
           </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">Environnement FreshPay</label>
+            <select
+              value={freshpayMode}
+              onChange={(e) => setFreshpayMode(e.target.value === 'live' ? 'live' : 'sandbox')}
+              className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-[#1f3d87]"
+            >
+              <option value="sandbox">Sandbox (Test)</option>
+              <option value="live">Production (Live)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">Frais Badge Vérifié Artisan (USD)</label>
+            <input
+              type="number"
+              min="1"
+              step="0.5"
+              value={badgeFeeUsd}
+              onChange={(e) => setBadgeFeeUsd(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#1f3d87]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">Acompte service par défaut (USD)</label>
+            <input
+              type="number"
+              min="1"
+              step="0.5"
+              value={depositUsd}
+              onChange={(e) => setDepositUsd(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#1f3d87]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">Part Technicien (%)</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={artisanShare}
+              onChange={(e) => setArtisanShare(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#1f3d87]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">Commission Mosala Maboko (%)</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={platformCommission}
+              onChange={(e) => setPlatformCommission(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#1f3d87]"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-gray-900">Catégories de service &amp; mentions d&apos;évaluation</h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Conformément aux règles métier, laissez le montant indicatif vide lorsque le prix final est fixé après évaluation technique.
+          </p>
+        </div>
+
+        {loading ? (
+          <p className="text-sm text-gray-400">Chargement des catégories...</p>
+        ) : categories.length === 0 ? (
+          <p className="text-sm text-gray-500">Aucune catégorie configurée.</p>
+        ) : (
+          <div className="space-y-3">
+            {categories.map((cat) => (
+              <div key={cat.id} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center border-b border-gray-100 pb-3 last:border-0 last:pb-0">
+                <p className="font-bold text-sm text-gray-900">{cat.name}</p>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={cat.base_price_usd ?? ''}
+                  onChange={(e) =>
+                    setCategories((prev) =>
+                      prev.map((c) =>
+                        c.id === cat.id
+                          ? { ...c, base_price_usd: e.target.value === '' ? null : Number(e.target.value) }
+                          : c
+                      )
+                    )
+                  }
+                  placeholder="Sur évaluation (vide)"
+                  className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#1f3d87]"
+                />
+                <input
+                  type="text"
+                  value={cat.price_note || ''}
+                  onChange={(e) =>
+                    setCategories((prev) =>
+                      prev.map((c) => (c.id === cat.id ? { ...c, price_note: e.target.value } : c))
+                    )
+                  }
+                  placeholder="Prix fixé après évaluation du travail"
+                  className="rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#1f3d87]"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="pt-2">
           <button
-            onClick={() => setMaintenanceMode(!maintenanceMode)}
-            className={`relative w-12 h-6 rounded-full transition-colors ${maintenanceMode ? 'bg-red-500' : 'bg-gray-200'}`}>
-            <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${maintenanceMode ? 'translate-x-7' : 'translate-x-1'}`} />
+            type="submit"
+            disabled={saving || loading}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#ef6621] px-5 py-3 text-sm font-bold text-white hover:bg-[#d95717] disabled:opacity-60"
+          >
+            <Save size={16} /> {saving ? 'Enregistrement...' : 'Enregistrer les paramètres'}
           </button>
         </div>
       </div>
-
-      <button className="flex items-center gap-2 px-6 py-3 bg-[#1f3d87] text-white font-semibold rounded-xl hover:bg-[#152c63] transition-colors">
-        <Save size={16} /> Sauvegarder les modifications
-      </button>
-    </div>
+    </form>
   )
 }

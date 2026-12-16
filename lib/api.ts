@@ -616,6 +616,10 @@ export async function updateAdminSettings(payload: {
   freshpay_mode?: 'sandbox' | 'live'
   artisan_badge_fee_usd?: number
   default_service_deposit_usd?: number
+  artisan_share_percent?: number
+  platform_commission_percent?: number
+  official_tariffs_version?: string
+  category_tariffs?: Array<{ id: number; base_price_usd?: number | null; price_note?: string | null }>
 }) {
   return apiRequest<ApiBaseResponse & { usd_to_cdf_rate: number }>('/api/v16/settings', {
     method: 'PUT',
