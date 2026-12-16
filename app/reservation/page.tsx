@@ -8,11 +8,12 @@ import Footer from '@/components/mosala/Footer'
 import {
   Zap, Droplets, Hammer, Paintbrush, Wind, Wrench, Package, Sparkles,
   MapPin, Calendar, Clock, User, CheckCircle, ArrowRight, ArrowLeft,
-  Phone, Mail, Navigation,
+  Phone, Mail,
 } from 'lucide-react'
 import { SERVICE_CATALOG } from '@/lib/service-catalog'
 import { CANONICAL_CATEGORIES, KINSHASA_COMMUNES } from '@/lib/taxonomy'
 import { ApiError, createServiceRequest, fetchCategories, type CategoryDto } from '@/lib/api'
+import KinshasaMapPicker, { type GeoPoint } from '@/components/mosala/KinshasaMapPicker'
 
 const ICONS = {
   electricite: Zap,
@@ -107,6 +108,7 @@ function ReservationContent() {
     quartier: '',
     avenue: '',
     numero: '',
+    geo: null as GeoPoint | null,
     // Datetime
     date: '',
     heure: '08:00',
@@ -199,6 +201,10 @@ function ReservationContent() {
         location_quartier: form.quartier.trim(),
         location_avenue: form.avenue.trim() || undefined,
         location_numero: form.numero.trim() || undefined,
+        latitude: form.geo?.latitude,
+        longitude: form.geo?.longitude,
+        location_accuracy_m: form.geo?.accuracy,
+        location_source: form.geo ? form.geo.source : 'manual',
         alternative_contact_name: form.contactTiers ? form.nomTiers.trim() || undefined : undefined,
         alternative_contact_phone: form.contactTiers ? form.telephoneTiers.trim() || undefined : undefined,
         main_contact_name: `${form.prenom.trim()} ${form.nom.trim()}`,
@@ -433,14 +439,16 @@ function ReservationContent() {
                     </div>
                   </div>
 
-                  {/* Localisation button */}
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 w-full px-4 py-3 border border-dashed border-[#1f3d87]/40 rounded-xl text-[#1f3d87] text-sm font-medium hover:bg-[#1f3d87]/5 transition-colors"
-                  >
-                    <Navigation size={16} />
-                    Utiliser ma position actuelle comme lieu d&apos;intervention
-                  </button>
+                  {/* Carte libre OpenStreetMap + GPS optionnel */}
+                  <div className="pt-1">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Localisation sur carte (facultatif)
+                    </label>
+                    <KinshasaMapPicker
+                      value={form.geo}
+                      onChange={(pt) => update('geo', pt)}
+                    />
+                  </div>
                 </div>
               </div>
             )}

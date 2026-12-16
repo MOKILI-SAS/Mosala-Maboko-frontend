@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Navbar from '@/components/mosala/Navbar'
 import Footer from '@/components/mosala/Footer'
 import { SITE_CONFIG } from '@/lib/config'
+import { ApiError, fetchReferenceList, submitContactMessage, type ReferenceItemDto } from '@/lib/api'
 import {
   Phone,
   Mail,
@@ -27,19 +28,40 @@ const contactReasons = [
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [reasons, setReasons] = useState<Array<{ id: number; label: string }>>(
+    contactReasons.map((label, idx) => ({ id: idx + 1, label }))
+  )
   const [form, setForm] = useState({
     nom: '',
     email: '',
     telephone: '',
-    raison: '',
+    raisonId: 1,
     message: '',
     type: 'particulier' as 'particulier' | 'entreprise',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const update = (key: string, value: string) => {
+  useEffect(() => {
+    fetchReferenceList('contact_reasons')
+      .then((items: ReferenceItemDto[]) => {
+        if (items.length > 0) {
+          const mapped = items.map((it) => ({
+            id: Number(it.id),
+            label: String(it.name || it.label || it.code || `Motif #${it.id}`),
+          }))
+          setReasons(mapped)
+          setForm((f) => ({ ...f, raisonId: mapped[0].id }))
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const update = (key: string, value: string | number) => {
     setForm((f) => ({ ...f, [key]: value }))
     setErrors((e) => ({ ...e, [key]: '' }))
+    setSubmitError('')
   }
 
   const validate = () => {
@@ -51,9 +73,30 @@ export default function ContactPage() {
     return Object.keys(errs).length === 0
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (validate()) setSubmitted(true)
+    if (!validate() || sending) return
+    setSending(true)
+    setSubmitError('')
+    try {
+      await submitContactMessage({
+        type: form.type,
+        ...(form.type === 'entreprise' ? { entreprise_nom: form.nom.trim() } : { nom: form.nom.trim() }),
+        telephone: form.telephone.trim(),
+        email: form.email.trim() || undefined,
+        motif_id: form.raisonId || 1,
+        message: form.message.trim(),
+      })
+      setSubmitted(true)
+    } catch (err) {
+      setSubmitError(
+        err instanceof ApiError
+          ? err.message
+          : 'Impossible de joindre le serveur API pour le moment. Contactez-nous par WhatsApp ou téléphone.'
+      )
+    } finally {
+      setSending(false)
+    }
   }
 
   const inputClass = (field: string) =>
@@ -330,18 +373,18 @@ export default function ContactPage() {
                       Motif du contact
                     </label>
                     <div className="flex flex-wrap gap-2">
-                      {contactReasons.map((r) => (
+                      {reasons.map((r) => (
                         <button
-                          key={r}
+                          key={r.id}
                           type="button"
-                          onClick={() => update('raison', r)}
+                          onClick={() => update('raisonId', r.id)}
                           className={`px-3 py-1.5 rounded-full border text-sm font-medium transition-all ${
-                            form.raison === r
+                            form.raisonId === r.id
                               ? 'border-[#1f3d87] bg-[#1f3d87] text-white'
                               : 'border-gray-200 text-gray-600 hover:border-gray-300'
                           }`}
                         >
-                          {r}
+                          {r.label}
                         </button>
                       ))}
                     </div>
@@ -365,11 +408,18 @@ export default function ContactPage() {
                     {errors.message && <p className="text-red-500 text-xs mt-1">{errors.message}</p>}
                   </div>
 
+                  {submitError && (
+                    <p role="alert" className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-medium">
+                      {submitError}
+                    </p>
+                  )}
+
                   <button
                     type="submit"
-                    className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-4 bg-[#1f3d87] text-white font-bold rounded-full hover:bg-[#152c63] transition-all shadow-lg shadow-blue-200 text-base"
+                    disabled={sending}
+                    className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-4 bg-[#1f3d87] text-white font-bold rounded-full hover:bg-[#152c63] disabled:opacity-60 transition-all shadow-lg shadow-blue-200 text-base"
                   >
-                    Envoyer le message
+                    {sending ? 'Envoi en cours...' : 'Envoyer le message'}
                     <ArrowRight size={18} />
                   </button>
                 </form>

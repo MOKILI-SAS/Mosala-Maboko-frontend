@@ -335,6 +335,10 @@ export async function createServiceRequest(payload: {
   location_quartier: string
   location_avenue?: string
   location_numero?: string
+  latitude?: number
+  longitude?: number
+  location_accuracy_m?: number
+  location_source?: 'manual' | 'gps_pin'
   preferred_time?: string
   alternative_contact_name?: string
   alternative_contact_phone?: string
@@ -351,11 +355,36 @@ export async function createServiceRequest(payload: {
       unique_code: string
       status: string
       created_at: string
+      latitude?: number | null
+      longitude?: number | null
+      email_confirmation_sent?: boolean
     }
   >('/api/v2/service-request', {
     method: 'POST',
     role: 'user',
     body: payload,
+  })
+}
+
+export async function trackGuestRequest(code: string, phone: string) {
+  return apiRequest<
+    ApiBaseResponse & {
+      request: {
+        id: number
+        unique_code: string
+        status: string
+        location_commune: string
+        location_quartier: string
+        latitude?: number | null
+        longitude?: number | null
+        preferred_date?: string
+        category_name: string
+        sub_services: string[]
+        artisan_name: string
+      }
+    }
+  >('/api/v1/requests', {
+    query: { code: code.trim().toUpperCase(), phone: phone.trim() },
   })
 }
 

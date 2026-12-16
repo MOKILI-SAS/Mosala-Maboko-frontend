@@ -1,9 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Navbar from '@/components/mosala/Navbar'
 import Footer from '@/components/mosala/Footer'
 import { SITE_CONFIG } from '@/lib/config'
+import { KINSHASA_COMMUNES } from '@/lib/taxonomy'
+import { ApiError, createEmergencyRequest, fetchReferenceList } from '@/lib/api'
 import Link from 'next/link'
 import {
   Zap,
@@ -60,24 +62,76 @@ const steps = [
 
 export default function UrgencePage() {
   const [selectedType, setSelectedType] = useState('')
+  const [emergencyTypeMap, setEmergencyTypeMap] = useState<Record<string, number>>({
+    'court-circuit': 1,
+    'fuite-eau': 2,
+    incendie: 3,
+    'autre-urgence': 4,
+  })
   const [commune, setCommune] = useState('')
   const [nom, setNom] = useState('')
   const [tel, setTel] = useState('')
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [createdCode, setCreatedCode] = useState<string | null>(null)
+  const [submitErr, setSubmitErr] = useState('')
+
+  useEffect(() => {
+    fetchReferenceList('emergency_types')
+      .then((items) => {
+        if (items.length > 0) {
+          const map: Record<string, number> = {}
+          urgenceTypes.forEach((u, idx) => {
+            const match = items[idx]
+            if (match) map[u.id] = Number(match.id)
+          })
+          setEmergencyTypeMap((prev) => ({ ...prev, ...map }))
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const handleCall = () => {
     window.location.href = `tel:${SITE_CONFIG.contact.phoneE164}`
   }
 
-  const handleWhatsAppSubmit = () => {
-    const type = urgenceTypes.find((item) => item.id === selectedType)?.label ?? 'Urgence'
+  const handleWhatsAppSubmit = async () => {
+    setSubmitErr('')
+    if (!selectedType || !tel.trim() || !commune.trim()) {
+      setSubmitErr('Sélectionnez le type d’urgence, votre commune et votre téléphone.')
+      return
+    }
+    setSending(true)
+    const typeLabel = urgenceTypes.find((item) => item.id === selectedType)?.label ?? 'Urgence'
+    let refCode: string | null = null
+    try {
+      const res = await createEmergencyRequest({
+        emergency_type_id: emergencyTypeMap[selectedType] || 1,
+        commune: commune.trim(),
+        nom: nom.trim() || undefined,
+        telephone: tel.trim(),
+      })
+      refCode = res.unique_code || (res.id ? `URG-${res.id}` : null)
+      setCreatedCode(refCode)
+    } catch (err) {
+      if (err instanceof ApiError && err.statusCode >= 400 && err.statusCode < 500) {
+        setSending(false)
+        setSubmitErr(err.message)
+        return
+      }
+      // Si API hors ligne, on autorise tout de même la bascule WhatsApp d'urgence
+    } finally {
+      setSending(false)
+    }
+
     const message = [
       'Bonjour, je souhaite signaler une situation urgente.',
-      `Type : ${type}`,
+      refCode ? `Référence : ${refCode}` : null,
+      `Type : ${typeLabel}`,
       `Nom : ${nom.trim() || 'Non précisé'}`,
       `Téléphone : ${tel.trim()}`,
-      `Commune : ${commune.trim() || 'Non précisée'}`,
-    ].join('\n')
+      `Commune : ${commune.trim()}`,
+    ].filter(Boolean).join('\n')
     window.open(`${SITE_CONFIG.contact.whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
     setSent(true)
   }
@@ -195,10 +249,13 @@ export default function UrgencePage() {
                 <CheckCircle size={32} className="text-green-500" />
               </div>
               <h3 className="text-xl font-black text-gray-900 mb-2" style={{ fontFamily: 'Barlow, sans-serif' }}>
-                Vérifiez votre message WhatsApp
+                Urgence signalée
               </h3>
+              {createdCode && <p className="text-sm font-bold text-[#1f3d87] mb-2">Réf : {createdCode}</p>}
               <p className="text-gray-600 text-sm mb-6">
-                WhatsApp a été ouvert avec les informations saisies. Envoyez le message pour nous transmettre votre demande.
+                {createdCode
+                  ? 'Votre alerte a été enregistrée sur la plateforme et préparée dans WhatsApp.'
+                  : 'WhatsApp a été ouvert avec les informations saisies. Envoyez le message pour nous transmettre votre demande.'}
               </p>
               <Link
                 href="/"
@@ -279,15 +336,18 @@ export default function UrgencePage() {
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                     <MapPin size={13} className="inline mr-1 text-[#f97316]" />
-                    Commune
+                    Commune <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={commune}
                     onChange={(e) => setCommune(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#1f3d87] focus:ring-2 focus:ring-[#1f3d87]/30 transition-colors"
-                    placeholder="Ex: Gombe, Limete..."
-                  />
+                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm bg-white outline-none focus:border-[#1f3d87] focus:ring-2 focus:ring-[#1f3d87]/30 transition-colors"
+                  >
+                    <option value="">Sélectionner une commune</option>
+                    {KINSHASA_COMMUNES.map((cm) => (
+                      <option key={cm} value={cm}>{cm}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -307,14 +367,20 @@ export default function UrgencePage() {
                 </div>
               </div>
 
+              {submitErr && (
+                <p role="alert" className="mb-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-medium">
+                  {submitErr}
+                </p>
+              )}
+
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
                   onClick={handleWhatsAppSubmit}
-                  disabled={!tel.trim() || !selectedType}
+                  disabled={sending || !tel.trim() || !selectedType || !commune.trim()}
                   className="flex items-center justify-center gap-2 px-7 py-4 bg-[#f97316] text-white font-bold rounded-full hover:bg-[#ea6600] disabled:opacity-50 disabled:cursor-not-allowed transition-all text-base"
                 >
-                  Continuer dans WhatsApp
+                  {sending ? 'Enregistrement...' : 'Envoyer et ouvrir WhatsApp'}
                   <ArrowRight size={18} />
                 </button>
                 <button

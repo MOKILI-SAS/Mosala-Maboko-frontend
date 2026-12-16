@@ -8,6 +8,12 @@ export const CANONICAL_STATUS_META: Record<
   cancelled: { label: 'Annulé', color: '#b42318', bg: '#fef2f2' },
 }
 
+export function normalizeMissionStatus(status: string): string {
+  const s = (status || '').toLowerCase().trim()
+  if (s === 'in_progress' || s === 'completed' || s === 'cancelled') return s
+  return 'pending'
+}
+
 export const CANONICAL_CATEGORIES = [
   { id: 1, slug: 'electricite', name: 'Électricité', color: '#f97316' },
   { id: 3, slug: 'carrelage_et_sol', name: 'Carrelage', color: '#8b5cf6' },

@@ -1,177 +1,204 @@
 'use client'
 
-import Link from 'next/link'
-import { Briefcase, TrendingUp, Star, CheckCircle, Clock, ArrowRight, MapPin, Phone } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Briefcase, TrendingUp, Star, CheckCircle, Clock, MapPin, Phone } from 'lucide-react'
+import { apiRequest, getStoredProfile, type ArtisanProfileDto } from '@/lib/api'
+import { CANONICAL_STATUS_META, normalizeMissionStatus } from '@/lib/taxonomy'
 
-const stats = [
-  { label: 'Missions totales', value: '47', icon: Briefcase, color: '#1f3d87' },
-  { label: 'Ce mois-ci', value: '8', icon: Clock, color: '#f97316' },
-  { label: 'Gains du mois', value: '320 000', suffix: 'CDF', icon: TrendingUp, color: '#10b981' },
-  { label: 'Note moyenne', value: '4.9', icon: Star, color: '#f59e0b' },
-]
+interface ArtisanMissionItem {
+  id: number
+  unique_code: string
+  main_contact_name: string
+  main_contact_phone: string
+  location_commune: string
+  location_quartier: string
+  location_avenue?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  preferred_date?: string | null
+  preferred_time?: string | null
+  additional_info?: string | null
+  status: string
+  sub_services?: Array<{ id: number; name: string; category_name: string }>
+}
 
-const missionsEnCours = [
-  {
-    id: 'MM-2025-001',
-    client: 'Jean MOSALA',
-    telephone: '+243 812 345 678',
-    service: 'Electricité',
-    travaux: ['Installation Prise', 'Disjoncteur'],
-    commune: 'Gombe', quartier: 'Socimat',
-    date: '20 Jan 2025', heure: '09h00',
-    statut: 'Confirmé',
-  },
-]
-
-const missionsEnAttente = [
-  {
-    id: 'MM-2025-004',
-    client: 'Marie LUNDA',
-    telephone: '+243 812 111 222',
-    service: 'Electricité',
-    travaux: ['Dépannage électrique'],
-    commune: 'Kalamu', quartier: 'Victoire',
-    date: '22 Jan 2025', heure: '10h00',
-    distance: '3.2 km',
-  },
-  {
-    id: 'MM-2025-005',
-    client: 'Paul MBAYA',
-    telephone: '+243 812 333 444',
-    service: 'Electricité',
-    travaux: ['Installation Réglette', 'Brasseur air'],
-    commune: 'Lingwala', quartier: 'Centre',
-    date: '23 Jan 2025', heure: '14h00',
-    distance: '4.8 km',
-  },
-]
+interface ArtisanStatsDto {
+  total_missions?: number
+  in_progress?: number
+  completed?: number
+  points?: number
+  avg_rating?: number
+  rating_count?: number
+}
 
 export default function ArtisanDashboardPage() {
+  const [profile, setProfile] = useState<ArtisanProfileDto | null>(null)
+  const [stats, setStats] = useState<ArtisanStatsDto>({})
+  const [missions, setMissions] = useState<ArtisanMissionItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
+
+  const loadAll = () => {
+    setLoading(true)
+    Promise.all([
+      apiRequest<ArtisanStatsDto & { stats?: ArtisanStatsDto }>('/api/v3/stats', { role: 'artisan' }),
+      apiRequest<{ missions?: ArtisanMissionItem[] }>('/api/v3/missions', {
+        role: 'artisan',
+        query: { page: 1, limit: 20 },
+      }),
+    ])
+      .then(([sRes, mRes]) => {
+        setStats(sRes.stats || sRes)
+        setMissions(Array.isArray(mRes.missions) ? mRes.missions : [])
+        setError('')
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Impossible de charger les données artisan.')
+      })
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    setProfile(getStoredProfile<ArtisanProfileDto>('artisan'))
+    loadAll()
+  }, [])
+
+  const handleTransition = async (id: number, newStatus: 'in_progress' | 'completed') => {
+    setUpdatingId(id)
+    try {
+      await apiRequest('/api/v3/missions', {
+        method: 'PUT',
+        role: 'artisan',
+        body: { id, status: newStatus },
+      })
+      loadAll()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Mise à jour impossible.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
   return (
     <div className="space-y-8">
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-gray-900" style={{ fontFamily: 'Barlow, sans-serif' }}>
-            Bonjour, Patient
-          </h1>
-          <p className="text-gray-500 text-sm mt-1">Voici l&apos;état de votre activité</p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-black text-gray-900" style={{ fontFamily: 'Barlow, sans-serif' }}>
+          Bonjour{profile?.prenom ? `, ${profile.prenom}` : ''}
+        </h1>
+        <p className="text-gray-500 text-sm mt-1">
+          Tableau de bord technicien · Part technicien : 70 % (tarif fixé après évaluation)
+        </p>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat) => {
+        {[
+          { label: 'Missions totales', value: stats.total_missions ?? missions.length, icon: Briefcase, color: '#1f3d87' },
+          { label: 'En cours', value: stats.in_progress ?? 0, icon: Clock, color: '#f97316' },
+          { label: 'Terminées', value: stats.completed ?? 0, icon: CheckCircle, color: '#10b981' },
+          { label: 'Note / Points', value: `${Number(stats.avg_rating || 0).toFixed(1)} · ${stats.points ?? profile?.points ?? 0} pts`, icon: Star, color: '#f59e0b' },
+        ].map((stat) => {
           const Icon = stat.icon
           return (
             <div key={stat.label} className="bg-white rounded-2xl border border-gray-100 p-5">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ background: `${stat.color}15` }}>
                 <Icon size={20} style={{ color: stat.color }} />
               </div>
-              <p className="text-2xl font-black text-gray-900">
-                {stat.value}
-                {stat.suffix && <span className="text-base font-semibold text-gray-500 ml-1">{stat.suffix}</span>}
-              </p>
+              <p className="text-2xl font-black text-gray-900">{loading ? '…' : stat.value}</p>
               <p className="text-gray-500 text-xs mt-0.5">{stat.label}</p>
             </div>
           )
         })}
       </div>
 
-      {/* Mission en cours */}
-      {missionsEnCours.length > 0 && (
-        <div>
-          <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#f97316] animate-pulse" />
-            Mission en cours
-          </h2>
-          {missionsEnCours.map((m) => (
-            <div key={m.id} className="bg-[#1f3d87] rounded-2xl p-5 text-white">
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs bg-[#f97316] px-2 py-0.5 rounded-full font-bold">{m.statut}</span>
-                    <span className="text-xs text-white/60">{m.id}</span>
-                  </div>
-                  <p className="font-bold text-lg">{m.service}</p>
-                  <p className="text-white/70 text-sm">{m.travaux.join(', ')}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-semibold text-sm">{m.date}</p>
-                  <p className="text-white/70 text-xs">{m.heure}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 flex-wrap">
-                <div className="flex items-center gap-1.5 text-white/80 text-sm">
-                  <MapPin size={14} />
-                  {m.quartier}, {m.commune}
-                </div>
-                <div className="flex gap-2 ml-auto">
-                  <a
-                    href={`tel:${m.telephone}`}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-white/20 rounded-xl text-sm font-semibold hover:bg-white/30 transition-colors"
-                  >
-                    <Phone size={14} />
-                    Appeler {m.client.split(' ')[0]}
-                  </a>
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 px-3 py-2 bg-[#f97316] rounded-xl text-sm font-semibold hover:bg-[#ea6600] transition-colors"
-                  >
-                    <CheckCircle size={14} />
-                    Terminer
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+      {error && (
+        <div role="alert" className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+          {error}
         </div>
       )}
 
-      {/* Missions en attente */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-bold text-gray-900">
-            Nouvelles demandes ({missionsEnAttente.length})
-          </h2>
-          <Link href="/dashboard/artisan/missions" className="text-[#1f3d87] text-sm font-medium hover:underline flex items-center gap-1">
-            Voir tout <ArrowRight size={14} />
-          </Link>
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+          <h2 className="font-bold text-gray-900">Missions affectées</h2>
+          <span className="text-xs font-semibold text-gray-500 flex items-center gap-1">
+            <TrendingUp size={14} className="text-[#1f3d87]" />
+            Rémunération : 70 % technicien / 30 % plateforme
+          </span>
         </div>
-        <div className="space-y-3">
-          {missionsEnAttente.map((m) => (
-            <div key={m.id} className="bg-white rounded-2xl border border-gray-100 p-5">
-              <div className="flex items-start gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="font-bold text-gray-900 text-sm">{m.service}</span>
-                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold">
-                      Nouvelle
-                    </span>
+
+        {loading ? (
+          <div className="p-8 text-center text-sm text-gray-500">Chargement de vos missions...</div>
+        ) : missions.length === 0 ? (
+          <div className="p-10 text-center text-sm text-gray-500">
+            Aucune mission affectée pour le moment. Vérifiez que votre disponibilité est activée dans la barre latérale.
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {missions.map((m) => {
+              const st = normalizeMissionStatus(m.status)
+              const meta = CANONICAL_STATUS_META[st] || { label: m.status, color: '#4b5563' }
+              const subList = (m.sub_services || []).map((s) => s.name).join(', ')
+              return (
+                <div key={m.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-xs font-bold text-[#1f3d87]">{m.unique_code}</span>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100" style={{ color: meta.color }}>
+                        {meta.label}
+                      </span>
+                    </div>
+                    <p className="font-bold text-sm text-gray-900">
+                      {m.main_contact_name}{subList ? ` · ${subList}` : ''}
+                    </p>
+                    <p className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin size={12} className="text-[#f97316]" />
+                        {m.location_commune} — {m.location_quartier}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Phone size={12} className="text-green-600" />
+                        {m.main_contact_phone}
+                      </span>
+                      {m.latitude != null && m.longitude != null && (
+                        <a
+                          href={`https://www.openstreetmap.org/?mlat=${m.latitude}&mlon=${m.longitude}#map=16/${m.latitude}/${m.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#1f3d87] font-semibold hover:underline"
+                        >
+                          Ouvrir sur carte GPS
+                        </a>
+                      )}
+                    </p>
                   </div>
-                  <p className="text-gray-500 text-xs mb-2">{m.travaux.join(', ')}</p>
-                  <div className="flex flex-wrap gap-3 text-xs text-gray-400">
-                    <span className="flex items-center gap-1"><MapPin size={11} />{m.quartier}, {m.commune} · {m.distance}</span>
-                    <span>{m.date} à {m.heure}</span>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {st === 'pending' && (
+                      <button
+                        type="button"
+                        disabled={updatingId === m.id}
+                        onClick={() => handleTransition(m.id, 'in_progress')}
+                        className="px-4 py-2 rounded-xl bg-[#1f3d87] text-white text-xs font-semibold hover:bg-[#152c63] disabled:opacity-50"
+                      >
+                        Démarrer la mission
+                      </button>
+                    )}
+                    {st === 'in_progress' && (
+                      <button
+                        type="button"
+                        disabled={updatingId === m.id}
+                        onClick={() => handleTransition(m.id, 'completed')}
+                        className="px-4 py-2 rounded-xl bg-green-600 text-white text-xs font-semibold hover:bg-green-700 disabled:opacity-50"
+                      >
+                        Marquer terminée
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div className="flex flex-col gap-2 shrink-0">
-                  <button
-                    type="button"
-                    className="px-4 py-2 bg-[#1f3d87] text-white text-xs font-semibold rounded-xl hover:bg-[#152c63] transition-colors"
-                  >
-                    Accepter
-                  </button>
-                  <button
-                    type="button"
-                    className="px-4 py-2 border border-red-200 text-red-500 text-xs font-semibold rounded-xl hover:bg-red-50 transition-colors"
-                  >
-                    Refuser
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
