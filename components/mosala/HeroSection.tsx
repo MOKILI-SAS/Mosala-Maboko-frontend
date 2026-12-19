@@ -43,20 +43,14 @@ const stats = [
 export default function HeroSection() {
   const [searchQuery, setSearchQuery] = useState('')
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [visible, setVisible] = useState(true)
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      // Fade out
-      setVisible(false)
-      setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % heroSlides.length)
-        // Fade in
-        setVisible(true)
-      }, 500)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timeout = setTimeout(() => {
+      setCurrentIndex((prev) => (prev + 1) % heroSlides.length)
     }, 5000)
-    return () => clearInterval(interval)
-  }, [])
+    return () => clearTimeout(timeout)
+  }, [currentIndex])
 
   const slide = heroSlides[currentIndex]
 
@@ -83,19 +77,20 @@ export default function HeroSection() {
       {/* Hero image right — fades with artisan */}
       <div
         className="relative order-1 h-[clamp(230px,60vw,400px)] w-full shrink-0 overflow-hidden lg:absolute lg:right-0 lg:top-0 lg:h-full lg:w-1/2"
-        style={{
-          opacity: visible ? 1 : 0,
-          transition: 'opacity 0.5s ease-in-out',
-        }}
       >
-        <Image
-          src={slide.image}
-          alt={`Professionnel en ${slide.metier} MOSALA MABOKO`}
-          fill
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          className="object-cover object-[center_30%] lg:object-center"
-          priority
-        />
+        {heroSlides.map((item, index) => (
+          <Image
+            key={item.metier}
+            src={item.image}
+            alt={index === currentIndex ? `Professionnel en ${slide.metier} MOSALA MABOKO` : ''}
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className={`object-cover object-[center_30%] transition-opacity duration-500 motion-reduce:transition-none lg:object-center ${index === currentIndex ? 'opacity-100' : 'opacity-0'}`}
+            priority={index === 0}
+            loading={index === 0 ? undefined : 'eager'}
+            aria-hidden={index !== currentIndex}
+          />
+        ))}
         <div
           className="absolute inset-0 hidden lg:block"
           style={{ background: 'linear-gradient(90deg, #0f1f4a 15%, transparent 60%)' }}
@@ -105,7 +100,7 @@ export default function HeroSection() {
             <button
               key={s.metier}
               type="button"
-              onClick={() => { setCurrentIndex(i); setVisible(true) }}
+              onClick={() => setCurrentIndex(i)}
               aria-label={`Voir service ${s.metier}`}
               aria-pressed={i === currentIndex}
               className={`h-3 rounded-full transition-all ${i === currentIndex ? 'w-6 bg-[#f97316]' : 'w-3 bg-white/70'}`}
@@ -119,7 +114,7 @@ export default function HeroSection() {
         {heroSlides.map((s, i) => (
           <button
             key={s.metier}
-            onClick={() => { setVisible(false); setTimeout(() => { setCurrentIndex(i); setVisible(true) }, 300) }}
+            onClick={() => setCurrentIndex(i)}
             className="w-2 rounded-full transition-all duration-300"
             style={{
               height: i === currentIndex ? '32px' : '8px',
@@ -146,14 +141,7 @@ export default function HeroSection() {
             style={{ fontFamily: 'Barlow, Inter, sans-serif' }}
           >
             Trouvez un{' '}
-            <span
-              className="text-[#f97316] inline-block"
-              style={{
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(-10px)',
-                transition: 'opacity 0.5s ease-in-out, transform 0.5s ease-in-out',
-              }}
-            >
+            <span className="text-[#f97316] inline-block">
               {slide.metier}
             </span>
             <br />
