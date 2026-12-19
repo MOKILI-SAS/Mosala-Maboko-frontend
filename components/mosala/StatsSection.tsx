@@ -1,4 +1,5 @@
 import { ClipboardList, MapPin, Percent, Wrench } from 'lucide-react'
+import Image from 'next/image'
 
 const facts = [
   { value: '8', label: 'domaines de services', detail: 'selon la liste officielle' },
@@ -56,9 +57,12 @@ export default function StatsSection() {
 
       <section className="bg-white py-16 lg:py-24" aria-labelledby="why-heading">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1f4a] to-[#1f3d87] p-8 text-white shadow-xl sm:p-10">
-            <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#f97316]/15" aria-hidden="true" />
-            <div className="relative">
+          <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1f4a] to-[#1f3d87] text-white shadow-xl">
+            <div className="relative aspect-[16/9] w-full overflow-hidden">
+              <Image src="/images/about-team.jpg" alt="" fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover object-center" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0f1f4a]/35 to-transparent" aria-hidden="true" />
+            </div>
+            <div className="p-8 sm:p-10">
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#ff7a1a]">Mosala ya Maboko</p>
               <h3 className="mt-4 max-w-md text-3xl font-black leading-tight sm:text-4xl" style={{ fontFamily: 'Barlow, Inter, sans-serif' }}>
                 Travaux et dépannages, dans les 24 communes de Kinshasa.

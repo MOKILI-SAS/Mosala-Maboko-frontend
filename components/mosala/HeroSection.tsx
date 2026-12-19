@@ -61,7 +61,7 @@ export default function HeroSection() {
   const slide = heroSlides[currentIndex]
 
   return (
-    <section className="relative overflow-hidden bg-[#0f1f4a] min-h-[90vh] flex items-center" aria-label="Section principale">
+    <section className="relative flex flex-col overflow-hidden bg-[#0f1f4a] lg:min-h-[90vh] lg:flex-row lg:items-center" aria-label="Section principale">
       {/* Background grid pattern */}
       <div
         className="absolute inset-0 opacity-5"
@@ -75,31 +75,43 @@ export default function HeroSection() {
 
       {/* Blue gradient overlay left */}
       <div
-        className="absolute left-0 top-0 w-2/3 h-full"
+        className="absolute left-0 top-0 hidden h-full w-2/3 lg:block"
         style={{ background: 'linear-gradient(135deg, #0f1f4a 60%, transparent)' }}
         aria-hidden="true"
       />
 
       {/* Hero image right — fades with artisan */}
       <div
-        className="absolute right-0 top-0 w-1/2 h-full hidden lg:block"
+        className="relative order-1 h-[clamp(230px,60vw,400px)] w-full shrink-0 overflow-hidden lg:absolute lg:right-0 lg:top-0 lg:h-full lg:w-1/2"
         style={{
           opacity: visible ? 1 : 0,
           transition: 'opacity 0.5s ease-in-out',
         }}
-        aria-hidden="true"
       >
         <Image
           src={slide.image}
-            alt={`Professionnel en ${slide.metier} MOSALA MABOKO`}
+          alt={`Professionnel en ${slide.metier} MOSALA MABOKO`}
           fill
-          className="object-cover object-center"
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="object-cover object-[center_30%] lg:object-center"
           priority
         />
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 hidden lg:block"
           style={{ background: 'linear-gradient(90deg, #0f1f4a 15%, transparent 60%)' }}
         />
+        <div className="absolute bottom-4 right-4 flex gap-2 rounded-full bg-[#0f1f4a]/65 p-2 lg:hidden" aria-label="Navigation des images">
+          {heroSlides.map((s, i) => (
+            <button
+              key={s.metier}
+              type="button"
+              onClick={() => { setCurrentIndex(i); setVisible(true) }}
+              aria-label={`Voir service ${s.metier}`}
+              aria-pressed={i === currentIndex}
+              className={`h-3 rounded-full transition-all ${i === currentIndex ? 'w-6 bg-[#f97316]' : 'w-3 bg-white/70'}`}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Slide indicators */}
@@ -118,8 +130,8 @@ export default function HeroSection() {
         ))}
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-20">
-        <div className="max-w-2xl">
+      <div className="relative z-10 order-2 mx-auto w-full max-w-7xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pb-28 lg:pt-20">
+        <div className="max-w-2xl lg:w-[55%]">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#f97316]/20 border border-[#f97316]/30 mb-6">
             <Zap size={14} className="text-[#f97316]" fill="#f97316" />
@@ -160,7 +172,7 @@ export default function HeroSection() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Quel service recherchez-vous ? (ex: plombier, électricien...)"
-              className="flex-1 px-3 py-3 text-gray-800 bg-transparent outline-none text-sm placeholder:text-gray-400"
+              className="min-w-0 flex-1 px-3 py-3 text-gray-800 bg-transparent outline-none text-sm placeholder:text-gray-400"
               aria-label="Rechercher un service"
             />
             <Link
@@ -222,7 +234,7 @@ export default function HeroSection() {
       </div>
 
       {/* Stats bar */}
-      <div className="absolute bottom-0 left-0 right-0 bg-white/10 backdrop-blur-sm border-t border-white/10 hidden md:block">
+      <div className="relative order-3 hidden w-full border-t border-white/10 bg-white/10 backdrop-blur-sm md:block lg:absolute lg:bottom-0 lg:left-0 lg:right-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-4 divide-x divide-white/10">
             {stats.map((stat) => (
